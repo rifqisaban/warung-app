@@ -1,0 +1,19 @@
+# File yang tidak ikut dikirim saat membangun image Docker
+.git
+**/node_modules
+frontend/dist
+backend/vendor
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/storage/logs/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/framework/cache/*
+backend/storage/app/private/*
+backend/bootstrap/cache/*.php
+backend/public/app.html
+backend/public/assets
+# Folder storage tetap ada (berisi .gitignore)
+!backend/storage/**/.gitignore
+!backend/bootstrap/cache/.gitignore

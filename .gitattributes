@@ -1,0 +1,3 @@
+# Skrip shell untuk server Linux harus memakai akhir baris LF
+*.sh text eol=lf
+Dockerfile text eol=lf

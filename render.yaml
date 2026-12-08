@@ -1,0 +1,76 @@
+# Blueprint Render: satu web service (React + Laravel) dari Dockerfile di root repo.
+# Nilai rahasia (sync: false) TIDAK ditulis di sini; Render meminta isinya saat pertama kali dibuat.
+# Panduan lengkap: docs/DEPLOY.md
+services:
+  - type: web
+    name: warung-app
+    runtime: docker
+    plan: free
+    region: singapore          # dekat dengan Supabase Singapura
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    autoDeploy: true           # setiap push ke branch yang dipilih otomatis deploy ulang
+    envVars:
+      # --- Aplikasi ---
+      - key: APP_NAME
+        value: Warung
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY            # base64:... (lihat docs/DEPLOY.md)
+        sync: false
+      - key: APP_URL            # alamat web dari Render, mis. https://warung-app.onrender.com
+        sync: false
+      - key: LOG_CHANNEL
+        value: stderr           # log tampil di tab Logs Render
+      - key: LOG_LEVEL
+        value: warning
+
+      # --- Database (Supabase, lewat Session pooler) ---
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_HOST            # mis. aws-0-ap-southeast-1.pooler.supabase.com
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME        # mis. postgres.<project-ref>
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require
+
+      # --- Sesi login: disimpan di database supaya tidak hilang saat server restart/deploy ---
+      - key: SESSION_DRIVER
+        value: database
+      - key: SESSION_LIFETIME
+        value: "720"            # menit (12 jam) supaya kasir tidak sering diminta login ulang
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+
+      # --- Foto barang di Supabase Storage (protokol S3) ---
+      - key: PRODUCT_IMAGE_DISK
+        value: s3
+      - key: AWS_BUCKET
+        value: product-images
+      - key: AWS_DEFAULT_REGION
+        value: ap-southeast-1
+      - key: AWS_USE_PATH_STYLE_ENDPOINT
+        value: "true"
+      - key: AWS_ENDPOINT       # https://<project-ref>.storage.supabase.co/storage/v1/s3
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+      # --- Chatbot ---
+      - key: GROQ_API_KEY
+        sync: false

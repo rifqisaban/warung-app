@@ -25,3 +25,7 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Hasil build frontend yang disalin ke public/ saat deploy (dibuat di Dockerfile)
+/public/app.html
+/public/assets

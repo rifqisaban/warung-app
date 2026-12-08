@@ -18,13 +18,17 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ProductController extends Controller
 {
-    private const IMAGE_DISK = 'local';
-
     private const MAX_PRICE = 1_000_000_000_000; // Rp 1 triliun
 
     private const MAX_QTY = 1_000_000_000;
 
     public function __construct(private ActivityLogger $logger, private StockService $stock) {}
+
+    /** Disk foto barang: "local" di laptop, "s3" (Supabase Storage) saat online. Lihat config/filesystems.php. */
+    private function imageDisk(): string
+    {
+        return config('filesystems.product_images', 'local');
+    }
 
     public function index(Request $request): JsonResponse
     {
@@ -122,9 +126,9 @@ class ProductController extends Controller
 
     public function showImage(Product $product): Response
     {
-        abort_unless($product->image_path && Storage::disk(self::IMAGE_DISK)->exists($product->image_path), 404);
+        abort_unless($product->image_path && Storage::disk($this->imageDisk())->exists($product->image_path), 404);
 
-        return Storage::disk(self::IMAGE_DISK)->response($product->image_path, null, [
+        return Storage::disk($this->imageDisk())->response($product->image_path, null, [
             'Cache-Control' => 'private, max-age=86400',
         ]);
     }
@@ -146,12 +150,12 @@ class ProductController extends Controller
         );
 
         $old = $product->image_path;
-        $path = $request->file('image')->store('products', self::IMAGE_DISK);
+        $path = $request->file('image')->store('products', $this->imageDisk());
 
         $product->forceFill(['image_path' => $path])->save();
 
         if ($old) {
-            Storage::disk(self::IMAGE_DISK)->delete($old);
+            Storage::disk($this->imageDisk())->delete($old);
         }
 
         $this->logger->record($request, 'stok', 'ubah', "Mengganti foto barang {$product->name}", $product);
@@ -164,7 +168,7 @@ class ProductController extends Controller
         abort_unless($product->is_active, 404);
 
         if ($product->image_path) {
-            Storage::disk(self::IMAGE_DISK)->delete($product->image_path);
+            Storage::disk($this->imageDisk())->delete($product->image_path);
             $product->forceFill(['image_path' => null])->save();
 
             $this->logger->record($request, 'stok', 'ubah', "Menghapus foto barang {$product->name}", $product);

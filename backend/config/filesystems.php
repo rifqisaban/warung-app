@@ -15,6 +15,10 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
+    // Tempat foto barang. Lokal: "local" (storage/app/private). Online (Render): "s3" yang
+    // diarahkan ke Supabase Storage, karena disk server Render gratis hilang setiap deploy.
+    'product_images' => env('PRODUCT_IMAGE_DISK', 'local'),
+
     /*
     |--------------------------------------------------------------------------
     | Filesystem Disks

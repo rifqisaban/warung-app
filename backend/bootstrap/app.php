@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Frontend React memakai cookie sesi (Sanctum SPA), bukan token manual
         $middleware->statefulApi();
 
+        // Saat online (Render), HTTPS diputus di proxy hosting. Percayai header X-Forwarded-*
+        // supaya Laravel tahu request aslinya HTTPS (cookie aman, URL benar).
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias(['role' => \App\Http\Middleware\EnsureRole::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
