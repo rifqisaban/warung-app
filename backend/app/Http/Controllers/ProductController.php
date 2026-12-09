@@ -152,6 +152,10 @@ class ProductController extends Controller
         $old = $product->image_path;
         $path = $request->file('image')->store('products', $this->imageDisk());
 
+        // store() mengembalikan false jika penyimpanan gagal (mis. Storage tidak terjangkau).
+        // Jangan timpa alamat foto lama dan jangan hapus file lama.
+        abort_unless(is_string($path) && $path !== '', 503, 'Foto gagal disimpan. Coba lagi beberapa saat lagi.');
+
         $product->forceFill(['image_path' => $path])->save();
 
         if ($old) {

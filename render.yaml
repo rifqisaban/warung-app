@@ -55,20 +55,19 @@ services:
       - key: QUEUE_CONNECTION
         value: sync
 
-      # --- Foto barang di Supabase Storage (protokol S3) ---
+      # --- Foto barang di Supabase Storage (protokol S3, disk "supabase") ---
+      # Sengaja bukan AWS_*: nama itu bisa terisi otomatis oleh platform hosting.
       - key: PRODUCT_IMAGE_DISK
-        value: s3
-      - key: AWS_BUCKET
+        value: supabase
+      - key: SUPABASE_S3_BUCKET
         value: product-images
-      - key: AWS_DEFAULT_REGION
+      - key: SUPABASE_S3_REGION
         value: ap-southeast-1
-      - key: AWS_USE_PATH_STYLE_ENDPOINT
-        value: "true"
-      - key: AWS_ENDPOINT       # https://<project-ref>.storage.supabase.co/storage/v1/s3
+      - key: SUPABASE_S3_ENDPOINT   # https://<project-ref>.storage.supabase.co/storage/v1/s3
         sync: false
-      - key: AWS_ACCESS_KEY_ID
+      - key: SUPABASE_S3_KEY
         sync: false
-      - key: AWS_SECRET_ACCESS_KEY
+      - key: SUPABASE_S3_SECRET
         sync: false
 
       # --- Chatbot ---

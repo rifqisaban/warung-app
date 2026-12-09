@@ -15,8 +15,8 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
 
-    // Tempat foto barang. Lokal: "local" (storage/app/private). Online (Render): "s3" yang
-    // diarahkan ke Supabase Storage, karena disk server Render gratis hilang setiap deploy.
+    // Tempat foto barang. Lokal: "local" (storage/app/private). Online: "supabase" (Supabase
+    // Storage), karena disk server hosting gratis hilang setiap deploy.
     'product_images' => env('PRODUCT_IMAGE_DISK', 'local'),
 
     /*
@@ -62,6 +62,20 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
+        ],
+
+        // Supabase Storage lewat protokol S3. Sengaja TIDAK memakai variabel AWS_*: di hosting
+        // serverless (mis. Vercel) nama AWS_* bisa terisi otomatis oleh platform sehingga kunci kita tertimpa.
+        'supabase' => [
+            'driver' => 's3',
+            'key' => env('SUPABASE_S3_KEY'),
+            'secret' => env('SUPABASE_S3_SECRET'),
+            'region' => env('SUPABASE_S3_REGION', 'ap-southeast-1'),
+            'bucket' => env('SUPABASE_S3_BUCKET', 'product-images'),
+            'endpoint' => env('SUPABASE_S3_ENDPOINT'),
+            'use_path_style_endpoint' => true,
+            'throw' => false,
+            'report' => true, // kegagalan tercatat di log (mis. tab Logs Vercel)
         ],
 
     ],

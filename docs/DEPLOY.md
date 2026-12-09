@@ -72,7 +72,7 @@ Simpan file SQL berisi hash di luar repo. Admin diminta memasang 2FA (scan QR) s
    | `APP_KEY` | jalankan `php artisan key:generate --show` di laptop, salin hasilnya (`base64:...`) |
    | `APP_URL` | alamat web dari Render, mis. `https://warung-app.onrender.com` (bisa diisi setelah service jadi, lalu deploy ulang) |
    | `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD` | dari langkah 1 (Session pooler) |
-   | `AWS_ENDPOINT`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` | dari langkah 2 |
+   | `SUPABASE_S3_ENDPOINT`, `SUPABASE_S3_KEY`, `SUPABASE_S3_SECRET` | dari langkah 2 (Endpoint, Access key ID, Secret access key) |
    | `GROQ_API_KEY` | kunci Groq untuk chatbot |
 
 4. Tunggu build selesai (pertama kali ±5–10 menit). Buka alamatnya → halaman login.
@@ -100,6 +100,10 @@ Sekaligus membuat database Supabase selalu terpakai, jadi project tidak di-pause
 - `Dockerfile` membangun React lalu menyalin hasilnya ke `backend/public` (`index.html` → `app.html`).
   `routes/web.php` menyajikan `app.html` untuk semua alamat selain `/api`, `/sanctum`, `/up`.
   Saat development lokal tidak ada `app.html`, jadi alur `npm run dev` + `php artisan serve` tidak berubah.
-- Foto barang memakai disk dari `PRODUCT_IMAGE_DISK` (lokal: `local`, online: `s3`).
+- Foto barang memakai disk dari `PRODUCT_IMAGE_DISK` (lokal: `local`, online: `supabase`).
+  Kunci Storage memakai nama `SUPABASE_S3_*`, **bukan** `AWS_*`: di Vercel variabel `AWS_*` bisa
+  terisi otomatis oleh platform, sehingga Storage gagal diakses.
+- **`APP_KEY` harus sama** di semua tempat yang memakai database yang sama (laptop, Render, Vercel).
+  Kunci 2FA admin dienkripsi dengan `APP_KEY`; kalau berbeda, verifikasi 2FA gagal dengan "Server Error".
 - Sesi login disimpan di tabel `sessions` (`SESSION_DRIVER=database`), jadi tidak hilang saat server restart.
 - `trustProxies` di `bootstrap/app.php` diperlukan karena HTTPS diputus di proxy Render.
