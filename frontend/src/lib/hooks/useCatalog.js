@@ -1,11 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useStock } from "../stores/StockContext";
 
-/** Katalog Kasir diambil dari StockContext (Stok Barang). Harga jual = sellPrice, satuan = note. */
+/** Katalog Kasir diambil dari StockContext (Stok Barang). Harga jual = sellPrice, satuan = note, foto = image. */
 export function useCatalog() {
   const { products } = useStock();
   return useMemo(
-    () => products.map((p) => ({ id: p.id, name: p.name, unit: p.note, category: p.category, stock: p.stock, price: p.sellPrice })),
+    () => products.map((p) => ({ id: p.id, name: p.name, unit: p.note, category: p.category, stock: p.stock, price: p.sellPrice, image: p.image })),
     [products]
   );
 }

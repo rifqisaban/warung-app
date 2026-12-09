@@ -219,7 +219,9 @@ function TerimaForm({ purchase }) {
                                     type="number"
                                     min={0}
                                     max={remaining}
-                                    value={r.receiveNow}
+                                    // 0 ditampilkan kosong (placeholder "0"); kalau tidak, mengetik "3" menjadi "03"
+                                    value={r.receiveNow || ""}
+                                    placeholder="0"
                                     onChange={(e) => setQty(idx, e.target.value)}
                                     aria-label={`Jumlah ${r.productName} diterima sekarang`}
                                     className="w-full min-w-0 bg-transparent text-xs tabular-nums text-neutral-900 focus:outline-none"

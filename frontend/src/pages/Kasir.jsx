@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, Search } from "lucide-react";
+import { CalendarDays, LayoutGrid, List, Search } from "lucide-react";
 import { GENERAL_CUSTOMER } from "../lib/data/posMockData";
-import { formatTanggal, getInvoiceSize, printDoc, setInvoiceSize } from "../lib/utils/pos";
+import { formatTanggal, getInvoiceSize, getProductView, printDoc, setInvoiceSize, setProductView } from "../lib/utils/pos";
 import { cn } from "../lib/utils/cn";
 import { useStock } from "../lib/stores/StockContext";
 import { createSale, fetchNextSaleNo } from "../lib/utils/sales";
@@ -23,6 +23,9 @@ function KasirContent() {
   const { categories } = useStock();
   const adjustStock = useStockAdjust();
   const [category, setCategory] = useState("");
+  // Tampilan daftar barang: kotak atau baris (diingat di komputer ini)
+  const [view, setViewState] = useState(getProductView);
+  const setView = (v) => { setViewState(v); setProductView(v); };
   const [trxNo, setTrxNo] = useState("");
 
   const [query, setQuery] = useState("");
@@ -124,20 +127,42 @@ function KasirContent() {
                 className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-11 pr-4 text-sm placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
               />
             </div>
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {["", ...categories.map((x) => x.name)].map((c) => (
-                <button
-                  key={c || "semua"} type="button" onClick={() => setCategory(c)} aria-pressed={category === c}
-                  className={cn("rounded-full px-3 py-1 text-[11px] font-medium transition-colors", category === c ? "bg-brand-600 text-white" : "bg-white text-neutral-600 hover:bg-neutral-200")}
-                >
-                  {c || "Semua"}
-                </button>
-              ))}
+            <div className="mt-3 flex items-start justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {["", ...categories.map((x) => x.name)].map((c) => (
+                  <button
+                    key={c || "semua"} type="button" onClick={() => setCategory(c)} aria-pressed={category === c}
+                    className={cn("rounded-full px-3 py-1 text-[11px] font-medium transition-colors", category === c ? "bg-brand-600 text-white" : "bg-white text-neutral-600 hover:bg-neutral-200")}
+                  >
+                    {c || "Semua"}
+                  </button>
+                ))}
+              </div>
+              <div role="group" aria-label="Tampilan barang" className="flex shrink-0 overflow-hidden rounded-full border border-neutral-200 bg-white">
+                {[
+                  { v: "list", Icon: List, label: "Tampilan daftar" },
+                  { v: "grid", Icon: LayoutGrid, label: "Tampilan kotak" },
+                ].map(({ v, Icon, label }) => (
+                  <button
+                    key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label} title={label}
+                    className={cn("flex h-7 w-9 items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30", view === v ? "bg-brand-50 text-brand-700" : "text-neutral-500 hover:bg-neutral-100")}
+                  >
+                    <Icon className="h-4 w-4" aria-hidden />
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-4 xl:grid-cols-3 2xl:grid-cols-4">
-              {products.map((p) => <ProductCard key={p.id} product={p} inCart={inCart.has(p.id)} onAdd={cart.add} />)}
-              {products.length === 0 && <p className="col-span-full py-12 text-center text-sm text-neutral-500">Barang tidak ditemukan. Coba ubah kata kunci atau kategori.</p>}
-            </div>
+            {products.length === 0 ? (
+              <p className="mt-4 py-12 text-center text-sm text-neutral-500">Barang tidak ditemukan. Coba ubah kata kunci atau kategori.</p>
+            ) : view === "list" ? (
+              <div className="mt-4 divide-y divide-neutral-100 overflow-hidden rounded-xl border border-neutral-100 bg-white shadow-sm">
+                {products.map((p) => <ProductCard key={p.id} variant="list" product={p} inCart={inCart.has(p.id)} onAdd={cart.add} />)}
+              </div>
+            ) : (
+              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                {products.map((p) => <ProductCard key={p.id} product={p} inCart={inCart.has(p.id)} onAdd={cart.add} />)}
+              </div>
+            )}
           </section>
 
           <CartPanel

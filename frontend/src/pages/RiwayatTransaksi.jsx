@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { CalendarDays, FileText, Pencil, Printer, Search, Wallet, XCircle } from "lucide-react";
+import { CalendarDays, ChevronDown, ChevronUp, FileText, Pencil, Printer, Search, Wallet, XCircle } from "lucide-react";
 import { Badge, Button, Card, Input, Pagination, Select } from "../lib/components/ui";
 import { cn } from "../lib/utils/cn";
 import { formatAngka, formatJam, formatRupiah, formatTanggal, formatTglJam, getInvoiceSize, printDoc, toInputDate } from "../lib/utils/pos";
@@ -16,7 +16,7 @@ import EditPaymentModal from "../lib/components/transaksi/EditPaymentModal";
 import CancelTransactionModal from "../lib/components/transaksi/CancelTransactionModal";
 
 const PAGE_SIZES = [10, 25, 50];
-const METHOD_OPTIONS = [{ value: "", label: "Semua metode" }, { value: "Tunai", label: "Tunai" }, { value: "TF", label: "TF" }];
+const METHOD_OPTIONS = [{ value: "", label: "Semua metode" }, { value: "Tunai", label: "Tunai" }, { value: "TF", label: "Transfer" }];
 const STATUS_OPTIONS = [{ value: "", label: "Semua status" }, { value: "Lunas", label: "Lunas" }, { value: "Belum Lunas", label: "Belum Lunas" }, { value: "Dibatalkan", label: "Dibatalkan" }];
 
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return toInputDate(d); };
@@ -53,6 +53,29 @@ function Stat({ title, value, sub }) {
       <p className="mt-2 font-mono text-3xl font-bold text-brand-900">{value}</p>
       <p className="mt-2 text-xs text-neutral-500">{sub}</p>
     </Card>
+  );
+}
+
+/**
+ * Pratinjau struk yang dipotong (± setengah) supaya tombol pengelolaan di bawahnya tidak jauh.
+ * Hanya tampilan: struk yang DICETAK tetap lengkap (salinan terpisah di .print-receipt).
+ * Dipasang dengan key = id transaksi, jadi kembali terpotong setiap pindah transaksi.
+ */
+function ReceiptPeek({ tx }) {
+  const [full, setFull] = useState(false);
+  return (
+    <div>
+      <div className={cn("relative overflow-hidden rounded-lg border border-neutral-100 bg-neutral-50 p-3", !full && "max-h-72")}>
+        <ReceiptPreview tx={tx} />
+        {!full && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-neutral-50 to-transparent" />}
+      </div>
+      <button
+        type="button" onClick={() => setFull((v) => !v)} aria-expanded={full}
+        className="mt-1.5 flex w-full items-center justify-center gap-1 rounded-md py-1 text-xs font-semibold text-brand-700 hover:bg-brand-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30"
+      >
+        {full ? <>Sembunyikan <ChevronUp className="h-3.5 w-3.5" aria-hidden /></> : <>Lihat struk lengkap <ChevronDown className="h-3.5 w-3.5" aria-hidden /></>}
+      </button>
+    </div>
   );
 }
 
@@ -269,9 +292,9 @@ function RiwayatTransaksiContent() {
                 <h2 className="text-base font-bold">Detail transaksi</h2>
                 <Badge variant={STATUS_VARIANT[sStatus]}>{sStatus}</Badge>
               </div>
-              <div className="rounded-lg border border-neutral-100 bg-neutral-50 p-3"><ReceiptPreview tx={selected} /></div>
+              <ReceiptPeek key={selected.id} tx={selected} />
 
-              <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <Button onClick={() => printDoc("receipt")}><Printer className="h-4 w-4" aria-hidden /> Cetak struk</Button>
                 {/* Ukuran faktur = pilihan terakhir di Kasir pada komputer ini */}
                 <Button variant="outline" onClick={() => printDoc("invoice", getInvoiceSize())}><FileText className="h-4 w-4" aria-hidden /> Cetak faktur {getInvoiceSize()}</Button>

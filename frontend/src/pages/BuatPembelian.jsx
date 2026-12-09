@@ -348,7 +348,9 @@ export default function BuatPembelian() {
                                   type="number"
                                   min={0}
                                   aria-label={`Harga modal ${item.productName}`}
-                                  value={item.buyPrice}
+                                  // 0 ditampilkan kosong (placeholder "0"); kalau tidak, mengetik "5" menjadi "05"
+                                  value={item.buyPrice || ""}
+                                  placeholder="0"
                                   onChange={(e) => updateItem(idx, "buyPrice", Math.max(0, Number(e.target.value)))}
                                   className={`w-full min-w-0 bg-transparent pl-1 text-xs text-neutral-900 focus:outline-none ${MONO}`}
                                 />
@@ -409,7 +411,9 @@ export default function BuatPembelian() {
                       type="number"
                       min={0}
                       max={total}
-                      value={initialPayment}
+                      // 0 ditampilkan kosong (placeholder "0"); kalau tidak, mengetik "3" menjadi "03"
+                      value={initialPayment || ""}
+                      placeholder="0"
                       onChange={(e) => setInitialPayment(Math.max(0, Math.min(total, Number(e.target.value))))}
                       className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-3 text-xs tabular-nums text-neutral-900 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
                     />

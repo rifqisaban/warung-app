@@ -3,7 +3,11 @@ import { Button, Card } from "../ui";
 import { cn } from "../../utils/cn";
 import { INVOICE_SIZES, formatRupiah } from "../../utils/pos";
 
-const METHODS = ["Tunai", "TF"];
+// value = kode yang dikirim ke backend (jangan diubah), label = tulisan di tombol
+const METHODS = [
+  { value: "Tunai", label: "Tunai" },
+  { value: "TF", label: "Transfer" },
+];
 const QUICK_CASH = [10000, 20000, 50000, 100000];
 // "none": transaksi tetap tersimpan, hanya tidak membuka dialog cetak (bisa dicetak ulang nanti)
 const PRINT_DOCS = [
@@ -29,11 +33,12 @@ function Toggle({ active, onClick, children }) {
 function DocOption({ name = "print-doc", value, checked, onChange, children }) {
   return (
     <label
-      className={cn("flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-2 text-xs font-semibold transition-colors focus-within:ring-4 focus-within:ring-brand-600/20",
+      // whitespace-nowrap: tanda ✓ tidak boleh membuat tulisan turun ke baris kedua (tinggi tombol harus tetap sama)
+      className={cn("flex cursor-pointer items-center justify-center gap-1 whitespace-nowrap rounded-lg border px-1.5 py-2 text-xs font-semibold transition-colors focus-within:ring-4 focus-within:ring-brand-600/20",
         checked ? "border-transparent bg-brand-50 text-brand-700" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50")}
     >
       <input type="radio" name={name} value={value} checked={checked} onChange={() => onChange(value)} className="sr-only" />
-      {checked && <Check className="h-3.5 w-3.5" aria-hidden />}
+      {checked && <Check className="h-3 w-3 shrink-0" aria-hidden />}
       {children}
     </label>
   );
@@ -60,7 +65,7 @@ export default function CartPanel({
         <Button variant="ghost" size="sm" fullWidth={false} onClick={onPickCustomer}>+ Pilih pelanggan</Button>
       </div>
 
-      <div className="mt-4 max-h-[260px] divide-y divide-neutral-100 overflow-y-auto border-t border-neutral-100">
+      <div className="scrollbar-thin mt-4 max-h-[260px] divide-y divide-neutral-100 overflow-y-auto border-t border-neutral-100 pr-2">
         {empty && <p className="py-8 text-center text-sm text-neutral-500">Keranjang masih kosong. Pilih barang di sebelah kiri.</p>}
         {cart.items.map((i) => (
           <div key={i.id} className="py-3">
@@ -94,7 +99,7 @@ export default function CartPanel({
 
       <h3 className="mt-4 text-sm font-semibold text-neutral-900">Metode pembayaran</h3>
       <div className="mt-2 flex gap-2">
-        {METHODS.map((m) => <Toggle key={m} active={method === m} onClick={() => setMethod(m)}>{m}</Toggle>)}
+        {METHODS.map((m) => <Toggle key={m.value} active={method === m.value} onClick={() => setMethod(m.value)}>{m.label}</Toggle>)}
       </div>
 
       <label htmlFor="cash" className="mt-4 text-xs text-neutral-500">Uang diterima</label>

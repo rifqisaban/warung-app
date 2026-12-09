@@ -9,7 +9,9 @@ import { remainingOf } from "../../utils/transaction";
 const Row = ({ l, r, red }) => (
   <div className="flex justify-between py-1 text-xs"><span className="text-neutral-500">{l}</span><span className={`font-mono ${red ? "text-red-600" : "text-neutral-900"}`}>{r}</span></div>
 );
-const METHOD_OPTIONS = [{ value: "Tunai", label: "Tunai" }, { value: "TF", label: "TF" }];
+// value = kode yang dikirim ke backend (jangan diubah), label = tulisan yang tampil
+const METHOD_OPTIONS = [{ value: "Tunai", label: "Tunai" }, { value: "TF", label: "Transfer" }];
+const methodLabel = (v) => METHOD_OPTIONS.find((o) => o.value === v)?.label ?? v;
 
 export default function EditPaymentModal({ open, tx, onClose, onSubmit }) {
   const remaining = tx ? remainingOf(tx) : 0;
@@ -29,7 +31,7 @@ export default function EditPaymentModal({ open, tx, onClose, onSubmit }) {
   const lunas = totalPaid >= tx.total;
 
   const submit = async (v) => {
-    await onSubmit({ date: new Date(v.date), method: v.method, amount: v.amount, note: v.note?.trim() || `Pelunasan ${v.method}` });
+    await onSubmit({ date: new Date(v.date), method: v.method, amount: v.amount, note: v.note?.trim() || `Pelunasan ${methodLabel(v.method)}` });
     onClose();
   };
 

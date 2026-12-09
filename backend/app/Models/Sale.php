@@ -21,8 +21,11 @@ class Sale extends Model
 {
     public const TIMEZONE = 'Asia/Jakarta';
 
-    /** Nilai database -> label yang dipakai frontend (Tunai / TF, Lunas / Belum Lunas / Dibatalkan). */
-    public const METHOD_LABELS = ['tunai' => 'Tunai', 'transfer' => 'TF'];
+    /**
+     * Nilai database -> label tampilan (struk, faktur, riwayat, Excel). Hanya untuk ditampilkan:
+     * kode yang dikirim frontend tetap "Tunai" / "TF" (lihat SaleController::METHODS).
+     */
+    public const METHOD_LABELS = ['tunai' => 'Tunai', 'transfer' => 'Transfer'];
 
     public const STATUS_LABELS = ['lunas' => 'Lunas', 'belum_lunas' => 'Belum Lunas', 'batal' => 'Dibatalkan'];
 

@@ -107,6 +107,27 @@ export const setInvoiceSize = (v) => {
   }
 };
 
+/** Tampilan daftar barang di Kasir: "grid" (kotak) atau "list" (baris), seperti Google Drive. */
+export const PRODUCT_VIEWS = ["grid", "list"];
+const VIEW_KEY = "warung.productView";
+
+/** Tampilan terakhir yang dipilih di komputer ini (default kotak). */
+export const getProductView = () => {
+  try {
+    const v = localStorage.getItem(VIEW_KEY);
+    return PRODUCT_VIEWS.includes(v) ? v : "grid";
+  } catch {
+    return "grid";
+  }
+};
+export const setProductView = (v) => {
+  try {
+    localStorage.setItem(VIEW_KEY, v);
+  } catch {
+    /* penyimpanan browser tidak tersedia: pilihan hanya berlaku di halaman ini */
+  }
+};
+
 /*
  * Ukuran kertas dipasang sebagai @page TANPA nama tepat sebelum mencetak. Named page
  * (`page: receipt` di CSS) diabaikan Chrome untuk elemen position:absolute seperti area
