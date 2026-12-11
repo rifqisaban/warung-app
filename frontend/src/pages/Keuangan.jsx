@@ -87,7 +87,24 @@ function getWeekNumber(d) {
   return Math.ceil(day / 7);
 }
 
-// Get weeks in a month
+/** Bulan pemilik sebuah minggu (Senin-Minggu): bulan hari Kamis-nya, seperti aturan ISO-8601. */
+function ownerMonth(d) {
+  const thu = addDays(getMonday(d), 3);
+  return new Date(thu.getFullYear(), thu.getMonth(), 1);
+}
+
+function formatMonthYear(d) {
+  return d.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+}
+
+/** "30 Nov – 6 Des" (tanpa tahun) untuk kotak pilihan minggu. */
+function formatWeekRange(mon) {
+  const short = (x) => x.toLocaleDateString("id-ID", { day: "numeric", month: "short" });
+  return `${short(mon)} – ${short(addDays(mon, 6))}`;
+}
+
+// Minggu-minggu (Senin-Minggu) yang menyentuh bulan d, sama dengan rincian per minggu di tab Bulanan:
+// minggu 1 = minggu yang memuat tanggal 1 (bisa dimulai di bulan sebelumnya, mis. Senin 30 Nov untuk Desember).
 function getWeeksInMonth(d) {
   const { start, end } = getMonthRange(d);
   const weeks = [];
@@ -899,6 +916,8 @@ const signedRupiah = (n) => `${n < 0 ? "− " : "+ "}${formatRupiah(Math.abs(n))
 export default function KeuanganPage() {
   const [tab, setTab] = useState("harian");
   const [currentDate, setCurrentDate] = useState(() => new Date());
+  // Bulan yang daftar minggunya sedang ditampilkan di tab Mingguan (tanggal 1 bulan itu)
+  const [weekMonth, setWeekMonth] = useState(() => ownerMonth(new Date()));
   // Tab "Rentang": tanggal awal & akhir bebas (YYYY-MM-DD)
   const [rangeStart, setRangeStart] = useState(() => isoDate(addDays(new Date(), -6)));
   const [rangeEnd, setRangeEnd] = useState(() => isoDate(new Date()));
@@ -1040,10 +1059,26 @@ export default function KeuanganPage() {
   const opCosts = report?.operational_costs ?? [];
   const totalOpCost = stats.biayaOperasional;
 
-  // ── pilihan minggu (tab mingguan): minggu-minggu di bulan yang sedang dilihat ─
-  const weeksInMonth = useMemo(() => getWeeksInMonth(currentDate), [currentDate]);
+  // ── pilihan minggu (tab mingguan) ────────────────────────────────────────
+  // Daftar minggu punya bulannya sendiri (weekMonth), jadi memilih minggu yang dimulai di bulan
+  // sebelumnya (mis. 30 Nov untuk Desember) tidak memindahkan daftar ke bulan itu.
+  const weeksInMonth = useMemo(() => getWeeksInMonth(weekMonth), [weekMonth]);
   const selectedWeekStart = isoDate(getMonday(currentDate));
   const selectedWeekNo = weeksInMonth.findIndex((w) => w.start === selectedWeekStart) + 1;
+
+  // Minggu yang ditampilkan keluar dari daftar (mis. lewat tombol ‹ › di atas): ikut pindah bulan
+  useEffect(() => {
+    if (tab === "mingguan" && selectedWeekNo === 0) setWeekMonth(ownerMonth(currentDate));
+  }, [tab, currentDate, selectedWeekNo]);
+
+  // Pindah bulan di pilihan minggu: tampilkan minggu yang memuat hari ini kalau bulan ini, selain itu minggu 1
+  function changeWeekMonth(dir) {
+    const next = new Date(weekMonth.getFullYear(), weekMonth.getMonth() + dir, 1);
+    const today = new Date();
+    const isThisMonth = next.getFullYear() === today.getFullYear() && next.getMonth() === today.getMonth();
+    setWeekMonth(next);
+    setCurrentDate(isThisMonth ? today : getMonday(next));
+  }
 
   // ── warning: penjualan belum lunas (piutang) ─────────────────────────────
   const pendingSalesWarning = stats.piutang > 0;
@@ -1134,34 +1169,43 @@ export default function KeuanganPage() {
 
       {/* Week selector (mingguan only) */}
       {tab === "mingguan" && (
-        <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
-          {weeksInMonth.map((w, i) => {
-            const mon = w.mon;
-            const isSelected = w.start === selectedWeekStart;
-            return (
-              <button
-                key={w.start}
-                type="button"
-                onClick={() => setCurrentDate(mon)}
-                className={cn(
-                  "flex-shrink-0 rounded-xl border px-4 py-3 text-left transition-colors",
-                  isSelected ? "border-brand-600 bg-brand-600 text-white" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
-                )}
-              >
-                <p className={cn("text-[11px] font-semibold", isSelected ? "text-brand-200" : "text-neutral-400")}>
-                  Minggu {i + 1}
-                </p>
-                <p className={cn("text-xs font-semibold mt-0.5", isSelected ? "text-white" : "text-neutral-700")}>
-                  {formatShortDate(mon).replace(/\d{4}/, "").trim()}
-                </p>
-                {isSelected && (
-                  <span className="mt-1 inline-flex items-center gap-1 text-[10px] text-brand-200">
-                    ✓ Tampil
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {/* Pindah bulan untuk daftar minggu */}
+          <div className="flex shrink-0 items-center rounded-lg border border-neutral-200 bg-white">
+            <button type="button" onClick={() => changeWeekMonth(-1)} aria-label="Bulan sebelumnya" title="Bulan sebelumnya" className="flex h-9 w-8 items-center justify-center rounded-l-lg text-neutral-600 hover:bg-neutral-50">
+              <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
+            </button>
+            <span className="min-w-[120px] px-1 text-center text-xs font-semibold capitalize text-neutral-800" aria-live="polite">
+              {formatMonthYear(weekMonth)}
+            </span>
+            <button type="button" onClick={() => changeWeekMonth(1)} aria-label="Bulan berikutnya" title="Bulan berikutnya" className="flex h-9 w-8 items-center justify-center rounded-r-lg text-neutral-600 hover:bg-neutral-50">
+              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+            </button>
+          </div>
+
+          {/* Pilihan minggu (Senin–Minggu); rentang lengkap supaya jelas minggu 1 bisa dimulai di bulan sebelumnya */}
+          <div className="flex gap-1.5 overflow-x-auto">
+            {weeksInMonth.map((w, i) => {
+              const isSelected = w.start === selectedWeekStart;
+              return (
+                <button
+                  key={w.start}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setCurrentDate(w.mon)}
+                  className={cn(
+                    "flex-shrink-0 rounded-lg border px-3 py-1.5 text-left leading-tight transition-colors",
+                    isSelected ? "border-brand-600 bg-brand-600 text-white" : "border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50"
+                  )}
+                >
+                  <span className={cn("block text-[10px] font-semibold", isSelected ? "text-brand-100" : "text-neutral-400")}>
+                    Minggu {i + 1}
                   </span>
-                )}
-              </button>
-            );
-          })}
+                  <span className="block whitespace-nowrap text-xs font-semibold">{formatWeekRange(w.mon)}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
