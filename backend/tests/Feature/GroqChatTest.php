@@ -242,6 +242,27 @@ class GroqChatTest extends TestCase
         });
     }
 
+    public function test_chatbot_switched_off_by_admin_refuses_everyone_without_calling_groq(): void
+    {
+        \App\Models\StoreProfile::current()->forceFill(['chatbot_enabled' => false])->save();
+        Http::fake();
+
+        foreach (['kasir', 'admin'] as $role) {
+            $this->ask('stok beras', [], $role)->assertForbidden()->assertJsonPath('message', 'Chatbot sedang dimatikan oleh admin.');
+        }
+
+        Http::assertNothingSent();
+    }
+
+    public function test_only_admin_can_switch_the_chatbot(): void
+    {
+        $profile = ['name' => 'Toko Uji', 'chatbot_enabled' => '0'];
+
+        $this->actingAs($this->makeUser('kasir'))->post('/api/store-profile', $profile, ['Accept' => 'application/json'])->assertForbidden();
+        $this->actingAs($this->makeUser('admin'))->post('/api/store-profile', $profile, ['Accept' => 'application/json'])
+            ->assertOk()->assertJsonPath('data.chatbot_enabled', false);
+    }
+
     public function test_markdown_and_spaced_rupiah_are_cleaned_up(): void
     {
         Http::fake(['api.groq.com/*' => Http::response($this->answer("**Penjualan** hari ini Rp4 680 000"))]);

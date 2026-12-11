@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\StoreProfile;
 use App\Services\GroqChat;
 use App\Services\SalesChatbot;
 use App\Services\StockChatbot;
@@ -34,6 +35,9 @@ class ChatbotController extends Controller
 
         // Hanya membaca, jadi tidak dimasukkan ke Log Karyawan (setiap pesan akan memenuhi log)
         $request->attributes->set('activity_logged', true);
+
+        // Admin bisa mematikan chatbot di Pengaturan Profil Toko: berlaku untuk semua akun
+        abort_unless(StoreProfile::current()->chatbotEnabled(), 403, 'Chatbot sedang dimatikan oleh admin.');
 
         if ($llm->configured()) {
             $history = collect($data['history'] ?? [])->map(fn ($m) => ['role' => $m['role'], 'content' => $m['text']])->all();

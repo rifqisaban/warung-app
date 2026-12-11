@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { refreshStoreProfile } from "../utils/pos";
+import { clearChatbot } from "./chatbotStore";
 
 const AuthContext = createContext(null);
 
@@ -24,6 +25,7 @@ export function AuthProvider({ children }) {
     try {
       await api("/api/logout", { method: "POST" });
     } finally {
+      clearChatbot(); // percakapan berisi data toko tidak boleh tertinggal untuk orang berikutnya
       setUser(null);
     }
   }, []);

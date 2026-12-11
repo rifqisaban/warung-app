@@ -1,7 +1,7 @@
 -- =====================================================================
 -- SKEMA LENGKAP database Warung (PostgreSQL / Supabase), tanpa data.
 --
--- Dibuat otomatis tanggal 2026-12-08 dari struktur database tim (sudah termasuk 001-005),
+-- Dibuat otomatis tanggal 2026-12-08 dari struktur database tim (sudah termasuk 001-005; 006 ditambahkan manual),
 -- untuk menyiapkan project Supabase BARU dari nol. Jalankan SEKALI di database kosong
 -- (Supabase: SQL Editor -> tempel seluruh isi file -> Run). Akun awal: lihat docs/DEPLOY.md.
 -- File ini dibuat dengan membaca struktur tabel, jadi kalau ada SQL baru (006, ...) setelah
@@ -452,6 +452,9 @@ CREATE TABLE IF NOT EXISTS "sessions" (
 );
 CREATE INDEX IF NOT EXISTS sessions_user_id_index ON sessions (user_id);
 CREATE INDEX IF NOT EXISTS sessions_last_activity_index ON sessions (last_activity);
+
+-- ---------- 006: saklar chatbot di Pengaturan Profil Toko ----------
+ALTER TABLE store_profiles ADD COLUMN IF NOT EXISTS chatbot_enabled BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- ---------- Kunci API publik Supabase ----------
 ALTER TABLE "activity_logs" ENABLE ROW LEVEL SECURITY;

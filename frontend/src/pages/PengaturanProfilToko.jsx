@@ -1,9 +1,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
-  Bell,
   Info,
-  SlidersHorizontal,
+  Sparkles,
   Trash2,
   Upload,
 } from "lucide-react";
@@ -20,6 +19,7 @@ const DEFAULT_PROFILE = {
   phone: "022-7301234",
   address: "Jl. KH. Mas Mansyur No.40, RT.002/RW.010,",
   logo: "",
+  chatbotEnabled: true,
 };
 
 function loadProfile() {
@@ -182,31 +182,7 @@ export default function PengaturanProfilToko() {
   };
 
   return (
-    <DashboardLayout
-      breadcrumb="Pengaturan Profil Toko"
-      topbarActions={
-        <>
-          <button
-            type="button"
-            aria-label="Notifikasi"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            <Bell className="h-4 w-4" aria-hidden="true" />
-          </button>
-
-          <button
-            type="button"
-            aria-label="Pengaturan"
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-700"
-          >
-            <SlidersHorizontal
-              className="h-4 w-4"
-              aria-hidden="true"
-            />
-          </button>
-        </>
-      }
-    >
+    <DashboardLayout breadcrumb="Pengaturan Profil Toko">
       <div className="mx-auto w-full max-w-5xl">
         {/* Judul halaman */}
         <div className="mb-6">
@@ -378,6 +354,62 @@ export default function PengaturanProfilToko() {
                 Perubahan akan digunakan pada struk transaksi
                 berikutnya.
               </p>
+            </div>
+          </div>
+
+          {/* Fitur aplikasi */}
+          <div className="grid gap-5 border-t border-neutral-100 px-5 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:px-6 lg:grid-cols-[240px_minmax(0,1fr)]">
+            <div>
+              <h3 className="text-sm font-semibold text-neutral-900">
+                Fitur
+              </h3>
+
+              <p className="mt-1 max-w-[220px] text-xs leading-relaxed text-neutral-500">
+                Nyalakan atau matikan fitur untuk semua akun di toko ini.
+              </p>
+            </div>
+
+            <div className="flex min-w-0 items-start justify-between gap-4 rounded-lg border border-neutral-200 p-4">
+              <div className="flex min-w-0 items-start gap-3">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                  <Sparkles className="h-4 w-4" aria-hidden="true" />
+                </span>
+
+                <div className="min-w-0">
+                  <p id="chatbot-toggle-label" className="text-sm font-semibold text-neutral-900">
+                    Chatbot asisten
+                  </p>
+
+                  <p id="chatbot-toggle-desc" className="mt-0.5 text-xs leading-relaxed text-neutral-500">
+                    Tombol chatbot di pojok layar untuk bertanya stok, penjualan, dan laporan.
+                    Jika dimatikan, tombolnya hilang di semua akun dan perangkat.
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                role="switch"
+                aria-checked={profile.chatbotEnabled !== false}
+                aria-labelledby="chatbot-toggle-label"
+                aria-describedby="chatbot-toggle-desc"
+                onClick={() => {
+                  setProfile((current) => ({ ...current, chatbotEnabled: current.chatbotEnabled === false }));
+                  setSaved(false);
+                }}
+                className={cn(
+                  "relative mt-0.5 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/20",
+                  profile.chatbotEnabled !== false ? "bg-brand-600" : "bg-neutral-300"
+                )}
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "inline-block h-5 w-5 rounded-full bg-white shadow transition-transform",
+                    profile.chatbotEnabled !== false ? "translate-x-5" : "translate-x-0.5"
+                  )}
+                />
+              </button>
             </div>
           </div>
 

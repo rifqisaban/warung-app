@@ -44,6 +44,8 @@ class StoreProfileController extends Controller
             'address' => ['nullable', 'string', 'max:300'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png', 'mimetypes:image/png,image/jpeg', 'max:2048'],
             'remove_logo' => ['nullable', 'boolean'],
+            // Saklar chatbot; tidak dikirim = tidak berubah
+            'chatbot_enabled' => ['sometimes', 'boolean'],
         ], [
             'name.required' => 'Nama toko wajib diisi',
             'name.max' => 'Nama toko maksimal 100 karakter',
@@ -75,6 +77,14 @@ class StoreProfileController extends Controller
             $profile->logo = null;
             $profile->logo_mime = null;
             $description = 'Mengubah profil toko dan menghapus logo';
+        }
+
+        if ($request->has('chatbot_enabled')) {
+            $enabled = $request->boolean('chatbot_enabled');
+            if ($enabled !== $profile->chatbotEnabled()) {
+                $description .= $enabled ? ', menyalakan chatbot' : ', mematikan chatbot';
+            }
+            $profile->chatbot_enabled = $enabled;
         }
 
         $profile->updated_by = $request->user()->id;

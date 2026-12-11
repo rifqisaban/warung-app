@@ -24,14 +24,31 @@ export function getStoreProfile() {
   return { name: p.name, address: p.address, addressShort: p.address, phone: p.phone ? `Telp. ${p.phone}` : "", logo: p.logo };
 }
 
-/** Profil dari API -> bentuk form/salinan lokal { name, phone, address, logo }. logo = URL gambar atau "". */
-export const storeProfileFromApi = (d) => ({ name: d.name ?? "", phone: d.phone ?? "", address: d.address ?? "", logo: d.logo_url ?? "" });
+/** Profil dari API -> bentuk form/salinan lokal { name, phone, address, logo, chatbotEnabled }. logo = URL gambar atau "". */
+export const storeProfileFromApi = (d) => ({
+  name: d.name ?? "", phone: d.phone ?? "", address: d.address ?? "", logo: d.logo_url ?? "",
+  chatbotEnabled: d.chatbot_enabled ?? true,
+});
+
+/** Nama event saat salinan profil diperbarui (dipakai widget chatbot untuk menyala/mati tanpa reload). */
+export const STORE_PROFILE_EVENT = "warung:store-profile";
 
 export function cacheStoreProfile(profile) {
   try {
     localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
   } catch {
     /* penyimpanan browser penuh/diblokir: struk memakai salinan lama atau profil bawaan */
+  }
+  window.dispatchEvent(new CustomEvent(STORE_PROFILE_EVENT, { detail: profile }));
+}
+
+/** Saklar chatbot dari salinan profil terakhir (bawaan menyala). */
+export function isChatbotEnabled() {
+  try {
+    const raw = localStorage.getItem(PROFILE_KEY);
+    return raw ? JSON.parse(raw).chatbotEnabled !== false : true;
+  } catch {
+    return true;
   }
 }
 
@@ -47,11 +64,12 @@ export async function refreshStoreProfile() {
  * Simpan profil (khusus admin). logoFile opsional: tanpa file, logo lama dipertahankan.
  * removeLogo = true menghapus logo (diabaikan bila ada logoFile).
  */
-export async function saveStoreProfile({ name, phone, address }, logoFile, removeLogo = false) {
+export async function saveStoreProfile({ name, phone, address, chatbotEnabled }, logoFile, removeLogo = false) {
   const form = new FormData();
   form.append("name", name ?? "");
   form.append("phone", phone ?? "");
   form.append("address", address ?? "");
+  if (typeof chatbotEnabled === "boolean") form.append("chatbot_enabled", chatbotEnabled ? "1" : "0");
   if (logoFile) form.append("logo", logoFile);
   else if (removeLogo) form.append("remove_logo", "1");
   const res = await api("/api/store-profile", { method: "POST", body: form });
