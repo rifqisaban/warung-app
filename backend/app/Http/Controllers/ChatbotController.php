@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\StoreProfile;
 use App\Services\GroqChat;
+use App\Services\InsightChatbot;
 use App\Services\SalesChatbot;
 use App\Services\StockChatbot;
 use Illuminate\Http\JsonResponse;
@@ -13,18 +14,18 @@ use Illuminate\Http\Request;
  * Chatbot toko. Alur: pertanyaan -> LLM (Groq) memanggil alat -> Laravel membaca database -> LLM menyusun jawaban.
  *
  * Chatbot HANYA MELIHAT data: semua alat (ChatTools) cuma membaca dan dibatasi sesuai peran
- * (kasir sama dengan menu yang bisa ia buka, admin semua). Data yang dikirim ke Groq hanya hasil alat
- * yang diminta, tanpa password, 2FA, email login, nomor HP, alamat, atau IP.
+ * (kasir sama dengan menu yang bisa ia buka, admin semua). Nama pelanggan dikirim ke Groq sebagai kode
+ * (CustomerAlias), tanpa password, 2FA, email login, nomor HP, alamat, atau IP.
  *
- * Cadangan kalau Groq belum diatur atau gagal: aturan kata kunci dari database
- * (SalesChatbot untuk tagihan/penjualan/pelanggan, StockChatbot untuk stok). reply null = tidak dikenali.
+ * Kalau Groq belum diatur atau gagal, jawabannya datang dari aturan kata kunci
+ * (InsightChatbot untuk saran restok & ringkasan harian, SalesChatbot, StockChatbot). reply null = tidak dikenali.
  */
 class ChatbotController extends Controller
 {
-    /** Topik yang dijawab SalesChatbot saat Groq tidak bisa dipakai. */
-    private const SALES_TOPICS = '/\b(tagihan|utang|hutang|tunggak\w*|penjualan|omzet|pendapatan|pelanggan|lunas|transaksi|keuangan|laba|untung)\b/u';
+    /** Saat memakai aturan kata kunci, topik ini dijawab SalesChatbot, selain itu StockChatbot. */
+    private const SALES_TOPICS = '/(tagihan|utang|hutang|tunggak|penjualan|omzet|pendapatan|pelanggan|lunas|transaksi)/u';
 
-    public function ask(Request $request, StockChatbot $rules, SalesChatbot $sales, GroqChat $llm): JsonResponse
+    public function ask(Request $request, StockChatbot $rules, SalesChatbot $sales, InsightChatbot $insight, GroqChat $llm): JsonResponse
     {
         $data = $request->validate([
             'message' => ['required', 'string', 'max:300'],
@@ -47,10 +48,10 @@ class ChatbotController extends Controller
             }
         }
 
-        $reply = preg_match(self::SALES_TOPICS, mb_strtolower($data['message']))
-            ? $sales->reply($data['message'])
-            : null;
+        $bot = preg_match(self::SALES_TOPICS, mb_strtolower($data['message'])) ? $sales : $rules;
 
-        return response()->json(['reply' => $reply ?? $rules->reply($data['message']), 'source' => 'rules']);
+        $reply = $insight->reply($data['message'], $request->user()->role === 'admin') ?? $bot->reply($data['message']);
+
+        return response()->json(['reply' => $reply, 'source' => 'rules']);
     }
 }

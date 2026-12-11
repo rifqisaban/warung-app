@@ -9,8 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Chatbot tagihan dan penjualan: menjawab dari tabel sales dan customers dengan aturan kata kunci.
- * Sengaja tanpa LLM, supaya nama pelanggan dan nominal uang tidak pernah dikirim ke luar server.
+ * Chatbot tagihan dan penjualan dengan aturan kata kunci. Dipakai sebagai cadangan kalau LLM tidak tersedia.
  * Transaksi batal tidak dihitung. Tanggal mengikuti waktu toko (WIB).
  *
  * reply() mengembalikan null kalau pertanyaannya tidak dikenali.
@@ -27,7 +26,7 @@ class SalesChatbot
             return $this->unpaid($text);
         }
 
-        if (preg_match('/(penjualan|omzet|pendapatan)/', $text)) {
+        if (preg_match('/(penjualan|omzet|pendapatan|transaksi)/', $text)) {
             return $this->sales($text);
         }
 
@@ -78,11 +77,11 @@ class SalesChatbot
 
     private function sales(string $text): string
     {
-        [$from, $to, $label] = match (true) {
-            str_contains($text, 'kemarin') => [$this->today()->subDay(), $this->today()->subDay(), 'kemarin'],
-            str_contains($text, 'bulan') => [$this->today()->startOfMonth(), $this->today(), 'bulan ini'],
-            default => [$this->today(), $this->today(), 'hari ini'],
-        };
+        $period = $this->period($text);
+        if (! $period) {
+            return 'Saya belum bisa menghitung periode itu. Coba: hari ini, kemarin, 7 hari terakhir, bulan ini, atau bulan lalu.';
+        }
+        [$from, $to, $label] = $period;
 
         $localDate = Sale::localDateSql('sales.created_at');
         $row = DB::table('sales')
@@ -93,6 +92,32 @@ class SalesChatbot
             ->first();
 
         return "Penjualan bersih {$label} {$this->rupiah($row->total)} dari {$row->jumlah} transaksi.";
+    }
+
+    /**
+     * Periode yang disebut di pertanyaan. Tanpa keterangan waktu = hari ini; keterangan waktu yang
+     * tidak dikenali = null, supaya tidak menjawab dengan angka periode yang salah.
+     *
+     * @return array{0: CarbonImmutable, 1: CarbonImmutable, 2: string}|null
+     */
+    private function period(string $text): ?array
+    {
+        $today = $this->today();
+        $lastDays = fn (int $n) => [$today->subDays($n - 1), $today, "{$n} hari terakhir"];
+
+        if (preg_match('/(\d{1,3}) hari/', $text, $m) && (int) $m[1] > 0) {
+            return $lastDays((int) $m[1]);
+        }
+
+        return match (true) {
+            str_contains($text, 'kemarin') => [$today->subDay(), $today->subDay(), 'kemarin'],
+            (bool) preg_match('/(seminggu|sepekan|minggu terakhir)/', $text) => $lastDays(7),
+            str_contains($text, 'minggu ini') => [$today->startOfWeek(), $today, 'minggu ini'],
+            str_contains($text, 'bulan lalu') => [$today->subMonthNoOverflow()->startOfMonth(), $today->subMonthNoOverflow()->endOfMonth(), 'bulan lalu'],
+            str_contains($text, 'bulan ini') => [$today->startOfMonth(), $today, 'bulan ini'],
+            (bool) preg_match('/(minggu|pekan|bulan|tahun|tanggal|januari|februari|maret|april|\bmei\b|juni|juli|agustus|september|oktober|november|desember)/', $text) => null,
+            default => [$today, $today, 'hari ini'],
+        };
     }
 
     private function rupiah(int|string|float $n): string

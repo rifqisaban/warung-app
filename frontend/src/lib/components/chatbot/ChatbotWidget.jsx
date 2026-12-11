@@ -7,7 +7,6 @@ import { QUICK_PROMPTS } from "../../utils/chatbotReplies";
 import { chatbot, useChatbot } from "../../stores/chatbotStore";
 import { useAuth } from "../../stores/AuthContext";
 
-const FAB = 56; // diameter tombol bulat
 const POPUP_W = 380;
 const POPUP_H = 520;
 const MARGIN = 8; // jarak minimum dari tepi layar
@@ -25,12 +24,11 @@ function useViewport() {
 }
 
 /**
- * Geser elemen dengan mouse / sentuh. pos = jarak sudut kanan-bawah elemen dari kanan & bawah layar.
- * Gerakan < 5 px dianggap klik biasa (tombol bulat tetap bisa diklik untuk membuka).
+ * Geser jendela chat dengan mouse / sentuh. pos = jarak sudut kanan-bawah jendela dari kanan & bawah layar.
+ * Gerakan < 5 px diabaikan supaya klik biasa tidak menggeser.
  */
 function useDrag(shownPos, size, viewport) {
   const drag = useRef(null);
-  const moved = useRef(false); // true sesaat setelah digeser, supaya klik penutup gerakan diabaikan
   const [live, setLive] = useState(null);
 
   const fit = (p) => ({
@@ -42,7 +40,6 @@ function useDrag(shownPos, size, viewport) {
     onPointerDown(e) {
       if (e.button !== 0 || e.target.closest("[data-no-drag]")) return;
       drag.current = { sx: e.clientX, sy: e.clientY, start: shownPos, moved: false, last: shownPos };
-      moved.current = false;
       e.currentTarget.setPointerCapture?.(e.pointerId);
     },
     onPointerMove(e) {
@@ -58,21 +55,20 @@ function useDrag(shownPos, size, viewport) {
     onPointerUp() {
       const d = drag.current;
       drag.current = null;
-      if (d?.moved) {
-        moved.current = true;
-        chatbot.setPos(d.last);
-      }
+      if (d?.moved) chatbot.setPos(d.last);
       setLive(null);
     },
   };
   handlers.onPointerCancel = handlers.onPointerUp;
 
-  return { pos: live ?? fit(shownPos), handlers, wasDragged: () => { const m = moved.current; moved.current = false; return m; } };
+  return { pos: live ?? fit(shownPos), handlers };
 }
 
 /**
  * Asisten chatbot di semua halaman admin.
- * mode: "closed" (tombol bulat) | "popup" (jendela ringkas, bisa digeser) | "drawer" (panel samping penuh).
+ * mode: "closed" (tombol bulat, SELALU di pojok kanan bawah) | "popup" (jendela ringkas, bisa digeser)
+ *       | "drawer" (panel samping penuh).
+ * Jendela yang digeser kembali ke pojok kanan bawah saat di-minimize atau ditutup.
  * Percakapan & tampilan disimpan di chatbotStore, jadi tidak hilang saat pindah halaman.
  * Disembunyikan bila admin mematikan chatbot di Pengaturan Profil Toko.
  */
@@ -85,7 +81,6 @@ export default function ChatbotWidget() {
   const viewport = useViewport();
 
   const popupSize = { w: Math.min(POPUP_W, viewport.w - 2 * MARGIN), h: Math.min(POPUP_H, viewport.h - 2 * MARGIN) };
-  const fabDrag = useDrag(pos, { w: FAB, h: FAB }, viewport);
   const popupDrag = useDrag(pos, popupSize, viewport);
 
   useEffect(() => { chatbot.ensureUser(user?.id); }, [user?.id]);
@@ -120,11 +115,9 @@ export default function ChatbotWidget() {
   if (mode === "closed") {
     return (
       <button
-        type="button" aria-label="Buka chatbot (bisa digeser)" title="Buka chatbot · seret untuk memindahkan"
-        {...fabDrag.handlers}
-        onClick={() => { if (!fabDrag.wasDragged()) chatbot.setMode("popup"); }}
-        style={{ right: fabDrag.pos.x, bottom: fabDrag.pos.y, width: FAB, height: FAB }}
-        className="fixed z-40 flex cursor-grab touch-none select-none items-center justify-center rounded-full bg-brand-600 text-white shadow-lg transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/40 active:cursor-grabbing"
+        type="button" aria-label="Buka chatbot" title="Buka chatbot"
+        onClick={() => chatbot.setMode("popup")}
+        className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg transition-colors hover:bg-brand-700 focus:outline-none focus-visible:ring-4 focus-visible:ring-brand-600/40"
       >
         <Sparkles className="h-6 w-6" aria-hidden />
       </button>

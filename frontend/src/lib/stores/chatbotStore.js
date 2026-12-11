@@ -8,16 +8,19 @@ import { UNKNOWN_REPLY } from "../utils/chatbotReplies";
  *
  * - Percakapan + tampilan (bulat / popup / panel) disimpan di sessionStorage: bertahan saat pindah
  *   halaman dan refresh, hilang saat tab ditutup. Terikat ke user: ganti akun = percakapan baru.
- * - Posisi hasil digeser disimpan di localStorage: preferensi perangkat ini.
+ * - Posisi jendela yang digeser hanya berlaku selama jendela terbuka: saat di-minimize atau ditutup,
+ *   chatbot kembali ke tombol bulat di pojok kanan bawah, dan jendela berikutnya terbuka di pojok itu lagi.
  * - clearChatbot() dipanggil saat logout.
  */
 
 const SESSION_KEY = "warung.chatbot";
-const POS_KEY = "warung.chatbotPos";
-export const DEFAULT_POS = { x: 24, y: 24 }; // jarak (px) sudut kanan-bawah widget dari kanan & bawah layar
+export const DEFAULT_POS = { x: 24, y: 24 }; // jarak (px) sudut kanan-bawah jendela dari kanan & bawah layar
+
+/** Server menolak riwayat lebih dari 600 huruf per pesan (ChatbotController). */
+const HISTORY_MAX_CHARS = 600;
 
 export const GREETING_TEXT =
-  "Halo! Saya asisten Warung. Tanyakan stok barang, penjualan, transaksi, pelanggan dan tagihan, atau (khusus admin) keuangan, pembelian, dan pemasok. Saya hanya bisa melihat data, tidak bisa mengubahnya.";
+  "Halo! Saya asisten Warung. Tanyakan apa saja soal toko: stok, penjualan, barang terlaris, saran restok, tagihan, atau ringkasan hari ini (admin juga keuangan dan pembelian). Saya hanya bisa melihat data, tidak bisa mengubahnya.";
 
 const greeting = () => ({ id: 0, from: "bot", text: GREETING_TEXT, at: Date.now() });
 const fresh = (userId = null) => ({ userId, mode: "closed", messages: [greeting()], typing: false });
@@ -32,17 +35,7 @@ function loadSession() {
   return fresh();
 }
 
-function loadPos() {
-  try {
-    const p = JSON.parse(localStorage.getItem(POS_KEY) ?? "null");
-    if (p && Number.isFinite(p.x) && Number.isFinite(p.y)) return { x: p.x, y: p.y };
-  } catch {
-    /* pakai posisi bawaan */
-  }
-  return DEFAULT_POS;
-}
-
-let state = { ...loadSession(), pos: loadPos() };
+let state = { ...loadSession(), pos: DEFAULT_POS };
 const listeners = new Set();
 
 function set(patch) {
@@ -68,19 +61,14 @@ export const chatbot = {
     if (userId && state.userId !== userId) set({ ...fresh(userId) });
   },
 
-  setMode: (mode) => set({ mode }),
+  /** Minimize ("closed") mengembalikan jendela ke pojok kanan bawah; percakapan tetap. */
+  setMode: (mode) => set(mode === "closed" ? { mode, pos: DEFAULT_POS } : { mode }),
 
-  /** Tutup: percakapan dihapus, kembali ke tombol bulat. */
-  reset: () => set({ ...fresh(state.userId) }),
+  /** Tutup: percakapan dihapus, kembali ke tombol bulat di pojok kanan bawah. */
+  reset: () => set({ ...fresh(state.userId), pos: DEFAULT_POS }),
 
-  setPos(pos) {
-    set({ pos });
-    try {
-      localStorage.setItem(POS_KEY, JSON.stringify(pos));
-    } catch {
-      /* posisi hanya berlaku sampai halaman ditutup */
-    }
-  },
+  /** Posisi jendela setelah digeser (hanya selama jendela terbuka). */
+  setPos: (pos) => set({ pos }),
 
   /**
    * Kirim pertanyaan. Jawaban tetap masuk walaupun pengguna sudah pindah halaman sebelum
@@ -92,7 +80,7 @@ export const chatbot = {
 
     // Beberapa pesan terakhir ikut dikirim supaya pertanyaan lanjutan ("siapa aja?") nyambung
     const history = state.messages.filter((m) => m.id !== 0).slice(-8)
-      .map((m) => ({ role: m.from === "user" ? "user" : "assistant", text: m.text }));
+      .map((m) => ({ role: m.from === "user" ? "user" : "assistant", text: m.text.slice(0, HISTORY_MAX_CHARS) }));
     set({ messages: [...state.messages, { id: Date.now(), from: "user", text: msg, at: Date.now() }], typing: true });
 
     let reply;
@@ -118,7 +106,7 @@ export function clearChatbot() {
   } catch {
     /* abaikan */
   }
-  state = { ...fresh(), pos: state.pos };
+  state = { ...fresh(), pos: DEFAULT_POS };
   listeners.forEach((l) => l());
 }
 

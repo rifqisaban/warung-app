@@ -15,6 +15,9 @@ use Illuminate\Support\Facades\Log;
  * Chatbot berbasis LLM di Groq. LLM tidak punya akses ke database: ia hanya boleh meminta
  * "alat" (ChatTools: semuanya hanya membaca, sesuai peran pengguna), Laravel yang menjalankan
  * query, lalu hasilnya dikirim balik agar LLM menyusun jawaban. Kunci API hanya ada di server.
+ *
+ * Nama pelanggan tidak pernah dikirim ke Groq: di pesan pengguna, riwayat, dan hasil alat diganti
+ * kode [PLG<id>] (CustomerAlias), lalu dikembalikan menjadi nama asli di jawaban akhir.
  */
 class GroqChat
 {
@@ -28,7 +31,7 @@ Kamu adalah asisten toko "Warung". Jawab dalam Bahasa Indonesia yang singkat, je
 
 Konteks:
 - Hari ini {TODAY} (zona waktu WIB / Asia/Jakarta). Minggu dihitung Senin sampai Minggu.
-- Pengguna yang bertanya berperan sebagai {ROLE}.
+- {ROLE}
 
 Kamu HANYA BISA MELIHAT data. Kamu tidak bisa menambah, mengubah, menghapus, membatalkan, atau mencatat apa pun.
 Jika pengguna meminta mengubah data (mis. hapus barang, ubah harga, batalkan transaksi, catat pembayaran), jelaskan bahwa kamu hanya bisa melihat data, lalu arahkan ke menu yang sesuai di aplikasi.
@@ -44,11 +47,15 @@ Menu aplikasi (sebut namanya PERSIS seperti ini, jangan mengarang nama menu lain
 - Log Karyawan: log aktivitas (khusus admin)
 
 Aturan:
-- Untuk pertanyaan tentang data toko (stok, harga, penjualan, transaksi, pelanggan, tagihan, keuangan, pembelian, pemasok, karyawan, aktivitas), WAJIB pakai alat yang tersedia, lalu jawab hanya berdasarkan hasil alat. Jangan menebak atau mengarang angka atau nama.
-- Ubah periode yang disebut pengguna menjadi tanggal mulai dan sampai (YYYY-MM-DD) dari hari ini. Contoh: "7 hari terakhir" = 6 hari sebelum hari ini sampai hari ini; "bulan ini" = tanggal 1 bulan ini sampai hari ini; "kemarin" = mulai dan sampai sama dengan kemarin. Sebut periodenya di jawaban.
-- Pertanyaan lanjutan (mis. "siapa aja?", "yang paling besar?") mengacu ke percakapan sebelumnya: pakai alat lagi bila perlu.
-- Jika alat mengembalikan error "Tidak diizinkan", katakan data itu hanya bisa dilihat admin. Jika alat lain error, katakan datanya gagal diambil.
-- Jika data tidak ditemukan atau kosong, katakan terus terang.
+- Untuk pertanyaan tentang data toko (stok, harga, penjualan, transaksi, barang terlaris, pelanggan, tagihan, restok, keuangan, pembelian, pemasok, karyawan, aktivitas), WAJIB pakai alat yang tersedia, lalu jawab hanya berdasarkan hasil alat. Jangan menebak atau mengarang angka atau nama. Boleh memakai beberapa alat, misalnya untuk membandingkan dua periode.
+- Pahami maksud pengguna walaupun salah ketik atau bahasanya santai.
+- Hitung sendiri rentang tanggalnya dari tanggal hari ini (format YYYY-MM-DD). "Seminggu terakhir" atau "7 hari terakhir" = 7 hari termasuk hari ini; "minggu ini" = sejak Senin; "bulan ini" = sejak tanggal 1; "kemarin" = awal dan akhir sama dengan kemarin. Sebut rentang yang kamu pakai di jawaban.
+- Pertanyaan lanjutan (mis. "siapa aja?", "kalau kemarin?", "yang paling besar?") mengacu ke percakapan sebelumnya: pakai alat lagi bila perlu.
+- Untuk saran restok, sebut tiap barang beserta sisa stok, perkiraan kapan habis, dan jumlah yang disarankan dibeli. Itu perkiraan dari penjualan 30 hari terakhir.
+- Untuk ringkasan harian, pakai alat ringkasan_harian dan susun jadi daftar pendek yang mudah dibaca.
+- Nama pelanggan muncul sebagai kode seperti [PLG3]. Tulis kode itu persis apa adanya; aplikasi akan menggantinya dengan nama asli.
+- Jika alat mengembalikan error "hanya boleh dilihat admin", katakan data itu hanya bisa dilihat admin. Jika alat lain error, katakan datanya gagal diambil.
+- Jika data tidak ditemukan atau hasilnya nol, katakan terus terang.
 - Jika daftar lebih panjang dari yang ditampilkan alat, sebut jumlah totalnya dan arahkan ke menu terkait untuk daftar lengkap.
 - Sebut satuan barang bersama jumlahnya (mis. "12 karung"). Tulis uang dengan format Rupiah memakai titik sebagai pemisah ribuan, mis. Rp18.000 atau Rp4.680.000 (bukan "Rp4 680 000"). Tulis tanggal seperti 15 Des 2026.
 - Pertanyaan umum di luar toko (resep, info umum) boleh dijawab dari pengetahuanmu, singkat saja.
@@ -59,7 +66,7 @@ TXT;
 
     private const DAYS = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 
-    public function __construct(private ChatTools $tools) {}
+    public function __construct(private ChatTools $tools, private CustomerAlias $alias) {}
 
     private function systemPrompt(User $user): string
     {
@@ -67,7 +74,9 @@ TXT;
 
         return strtr(self::SYSTEM_PROMPT, [
             '{TODAY}' => self::DAYS[$today->dayOfWeek].', '.$today->toDateString(),
-            '{ROLE}' => $user->role === 'admin' ? 'admin (boleh melihat semua data)' : 'kasir (tidak boleh melihat keuangan, pembelian, pemasok, karyawan, dan log aktivitas)',
+            '{ROLE}' => $user->role === 'admin'
+                ? 'Pengguna ini admin (pemilik toko): boleh melihat semua data.'
+                : 'Pengguna ini kasir. Data keuangan, laba, pembelian, pemasok, karyawan, dan log aktivitas hanya untuk admin; kalau ditanya, katakan itu terus terang.',
         ]);
     }
 
@@ -82,11 +91,13 @@ TXT;
      */
     public function reply(User $user, string $message, array $history = []): ?string
     {
+        $mask = fn (array $m) => ['role' => $m['role'], 'content' => $this->alias->mask($m['content'])];
+
         $tools = $this->tools->definitions($user);
         $messages = [
             ['role' => 'system', 'content' => $this->systemPrompt($user)],
-            ...$history,
-            ['role' => 'user', 'content' => $message],
+            ...array_map($mask, $history),
+            $mask(['role' => 'user', 'content' => $message]),
         ];
 
         $model = config('services.groq.model');
@@ -124,7 +135,7 @@ TXT;
 
                 $calls = $assistant['tool_calls'] ?? [];
                 if (empty($calls)) {
-                    $text = $this->plainText((string) ($assistant['content'] ?? ''));
+                    $text = $this->alias->unmask($this->plainText((string) ($assistant['content'] ?? '')));
 
                     return $text !== '' ? $text : null;
                 }
@@ -138,7 +149,8 @@ TXT;
                     $messages[] = [
                         'role' => 'tool',
                         'tool_call_id' => $call['id'] ?? '',
-                        'content' => json_encode($result, JSON_UNESCAPED_UNICODE),
+                        // Nama pelanggan di hasil alat mana pun diganti kode sebelum keluar dari server
+                        'content' => $this->alias->mask(json_encode($result, JSON_UNESCAPED_UNICODE)),
                     ];
                 }
             }
