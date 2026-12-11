@@ -47,9 +47,17 @@ class GroqChatTest extends TestCase
         ]);
     }
 
-    private function ask(string $message, array $history = []): \Illuminate\Testing\TestResponse
+    private function ask(string $message, array $history = [], string $role = 'kasir'): \Illuminate\Testing\TestResponse
     {
-        return $this->actingAs($this->makeUser('kasir'))->postJson('/api/chatbot', ['message' => $message, 'history' => $history]);
+        return $this->actingAs($this->makeUser($role))->postJson('/api/chatbot', ['message' => $message, 'history' => $history]);
+    }
+
+    /** Isi pesan "tool" terakhir yang dikirim ke Groq, sebagai array. */
+    private function lastToolResult(Request $r): ?array
+    {
+        $last = collect($r->data()['messages'])->last();
+
+        return $last['role'] === 'tool' ? json_decode($last['content'], true) : null;
     }
 
     private function toolCall(string $name, array $args, string $id = 'call_1'): array
@@ -125,7 +133,8 @@ class GroqChatTest extends TestCase
             return $r->hasHeader('Authorization', 'Bearer '.self::KEY)
                 && $r->data()['model'] === 'model-uji'
                 && collect($r->data()['tools'])->pluck('function.name')->sort()->values()->all()
-                    === ['barang_habis', 'barang_menipis', 'cari_barang', 'ringkasan_stok']
+                    === ['barang_habis', 'barang_menipis', 'barang_terlaris', 'cari_barang', 'daftar_transaksi', 'data_pelanggan',
+                        'detail_transaksi', 'ringkasan_penjualan', 'ringkasan_stok', 'tagihan_belum_lunas']
                 && $messages[0]['role'] === 'system'
                 && $messages[1] === ['role' => 'user', 'content' => 'stok minyak berapa?']
                 && $messages[2] === ['role' => 'assistant', 'content' => 'Minyak 200 pcs.']
@@ -151,24 +160,93 @@ class GroqChatTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    // ---------- Data yang tidak boleh sampai ke LLM ----------
+    // ---------- Hak akses & data yang dikirim ke LLM ----------
 
-    public function test_customer_and_money_questions_never_reach_the_llm(): void
+    public function test_sales_and_customer_questions_are_answered_by_the_llm_with_read_only_tools(): void
     {
-        // Dijawab aturan kata kunci dari database; nama pelanggan dan nominal tidak keluar dari server
-        Http::fake();
+        $name = "Pelanggan {$this->tag}";
+        DB::table('customers')->insert(['name' => $name, 'phone' => '081299990000', 'address' => 'Jl. Rahasia 1', 'created_at' => now(), 'updated_at' => now()]);
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push($this->toolCall('data_pelanggan', ['kata_kunci' => $this->tag]))
+            ->push($this->answer("Ada 1 pelanggan: {$name}."))]);
 
-        foreach ([
-            'siapa saja pelanggan yang belum membayar lunas?',
-            'berapa penjualan hari ini?',
-            'total omzet bulan ini',
-            'tagihan Budi berapa',
-            'laba minggu ini',
-        ] as $question) {
-            $this->ask($question)->assertOk()->assertJsonPath('source', 'rules');
-        }
+        $this->ask("siapa saja pelanggan {$this->tag}?")->assertOk()->assertJsonPath('source', 'llm');
 
-        Http::assertNothingSent();
+        Http::assertSent(function (Request $r) use ($name) {
+            $data = $this->lastToolResult($r);
+            $raw = json_encode($data);
+
+            // Nama dikirim, nomor HP dan alamat tidak
+            return $data !== null && $data['jumlah_pelanggan'] === 1 && $data['pelanggan'][0]['nama'] === $name
+                && ! str_contains($raw, '081299990000') && ! str_contains($raw, 'Rahasia');
+        });
+    }
+
+    public function test_kasir_never_receives_admin_tools_and_is_refused_if_the_llm_asks(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push($this->toolCall('laporan_keuangan', []))
+            ->push($this->answer('Data itu hanya untuk admin.'))]);
+
+        $this->ask('laba bulan ini berapa?')->assertOk()->assertJsonPath('source', 'llm');
+
+        Http::assertSent(fn (Request $r) => ! collect($r->data()['tools'])->pluck('function.name')->contains('laporan_keuangan'));
+        Http::assertSent(fn (Request $r) => ($this->lastToolResult($r)['error'] ?? null) === 'Tidak diizinkan: data ini hanya bisa dilihat oleh admin.');
+    }
+
+    public function test_admin_receives_all_read_only_tools(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::response($this->answer('Halo!'))]);
+
+        $this->ask('halo', [], 'admin')->assertOk();
+
+        Http::assertSent(function (Request $r) {
+            $names = collect($r->data()['tools'])->pluck('function.name');
+
+            return $names->count() === 17
+                && $names->contains('laporan_keuangan') && $names->contains('utang_ke_pemasok') && $names->contains('log_aktivitas')
+                // Tidak ada satu pun alat yang menulis
+                && $names->every(fn ($n) => ! preg_match('/^(tambah|ubah|hapus|catat|batal|simpan|buat)/', $n));
+        });
+    }
+
+    public function test_employee_tool_never_exposes_credentials(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push($this->toolCall('data_karyawan', []))
+            ->push($this->answer('ok'))]);
+
+        $this->ask('siapa saja karyawan?', [], 'admin')->assertOk();
+
+        Http::assertSent(function (Request $r) {
+            $data = $this->lastToolResult($r);
+            $raw = json_encode($data);
+
+            return $data !== null && $data['jumlah'] >= 1
+                && ! preg_match('/password|two_factor|recovery|@example\.com|remember_token/i', $raw);
+        });
+    }
+
+    public function test_system_prompt_states_today_role_and_read_only(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::response($this->answer('Halo!'))]);
+
+        $this->ask('halo')->assertOk();
+
+        Http::assertSent(function (Request $r) {
+            $system = $r->data()['messages'][0]['content'];
+
+            return str_contains($system, now('Asia/Jakarta')->toDateString())
+                && str_contains($system, 'kasir')
+                && str_contains($system, 'HANYA BISA MELIHAT');
+        });
+    }
+
+    public function test_markdown_and_spaced_rupiah_are_cleaned_up(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::response($this->answer("**Penjualan** hari ini Rp4 680 000"))]);
+
+        $this->ask('penjualan hari ini?')->assertOk()->assertJsonPath('reply', 'Penjualan hari ini Rp4.680.000');
     }
 
     // ---------- Kegagalan: tidak boleh memblokir chatbot ----------
@@ -182,6 +260,27 @@ class GroqChatTest extends TestCase
             ->assertOk()
             ->assertJsonPath('source', 'rules')
             ->assertJsonPath('reply', "Susu {$this->tag}: sisa 7 karung, menipis, batas minimum 10.");
+    }
+
+    public function test_rate_limited_model_switches_to_the_fallback_model(): void
+    {
+        config(['services.groq.fallback_model' => 'model-cadangan']);
+        Http::fake(['api.groq.com/*' => Http::sequence()
+            ->push(['error' => 'rate_limit'], 429)
+            ->push($this->answer('Halo dari cadangan!'))]);
+
+        $this->ask('halo')->assertOk()->assertJsonPath('reply', 'Halo dari cadangan!')->assertJsonPath('source', 'llm');
+
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $r) => $r->data()['model'] === 'model-cadangan');
+    }
+
+    public function test_sales_questions_fall_back_to_keyword_answers_when_groq_fails(): void
+    {
+        Http::fake(['api.groq.com/*' => Http::response(['error' => 'rate_limit'], 429)]);
+
+        $this->ask('berapa jumlah pelanggan?')->assertOk()->assertJsonPath('source', 'rules')
+            ->assertJsonPath('reply', 'Saat ini ada '.\App\Models\Customer::count().' pelanggan terdaftar.');
     }
 
     public function test_falls_back_when_groq_is_unreachable(): void
@@ -251,7 +350,7 @@ class GroqChatTest extends TestCase
 
         $this->ask('bantuan')->assertOk()->assertJsonPath('source', 'rules');
 
-        Http::assertSentCount(4);
+        Http::assertSentCount(5);
     }
 
     public function test_history_is_validated(): void

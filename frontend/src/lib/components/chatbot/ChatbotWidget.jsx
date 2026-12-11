@@ -6,7 +6,7 @@ import { formatJam } from "../../utils/pos";
 import { api } from "../../api";
 import { QUICK_PROMPTS, UNKNOWN_REPLY } from "../../utils/chatbotReplies";
 
-const GREETING = { id: 0, from: "bot", text: "Halo! Saya asisten Warung. Tanyakan stok barang, barang yang mau habis, tagihan pelanggan, atau penjualan hari ini.", at: new Date() };
+const GREETING = { id: 0, from: "bot", text: "Halo! Saya asisten Warung. Tanyakan stok barang, penjualan, transaksi, pelanggan dan tagihan, atau (khusus admin) keuangan, pembelian, dan pemasok. Saya hanya bisa melihat data, tidak bisa mengubahnya.", at: new Date() };
 
 /** mode: "closed" (hanya FAB) | "popup" (widget ringkas) | "drawer" (panel samping penuh) */
 export default function ChatbotWidget() {

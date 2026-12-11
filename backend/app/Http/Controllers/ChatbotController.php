@@ -10,13 +10,18 @@ use Illuminate\Http\Request;
 
 /**
  * Chatbot toko. Alur: pertanyaan -> LLM (Groq) memanggil alat -> Laravel membaca database -> LLM menyusun jawaban.
- * Kalau Groq belum diatur atau gagal, jawaban stok tetap datang dari aturan kata kunci (StockChatbot).
- * Tagihan, penjualan, dan pelanggan dijawab SalesChatbot dari database tanpa LLM. reply null = tidak dikenali.
+ *
+ * Chatbot HANYA MELIHAT data: semua alat (ChatTools) cuma membaca dan dibatasi sesuai peran
+ * (kasir sama dengan menu yang bisa ia buka, admin semua). Data yang dikirim ke Groq hanya hasil alat
+ * yang diminta, tanpa password, 2FA, email login, nomor HP, alamat, atau IP.
+ *
+ * Cadangan kalau Groq belum diatur atau gagal: aturan kata kunci dari database
+ * (SalesChatbot untuk tagihan/penjualan/pelanggan, StockChatbot untuk stok). reply null = tidak dikenali.
  */
 class ChatbotController extends Controller
 {
-    /** Topik ini dijawab aturan kata kunci dari database, jadi data pelanggan dan uang tidak pernah dikirim ke LLM. */
-    private const LOCAL_ONLY = '/\b(tagihan|utang|hutang|tunggak\w*|penjualan|omzet|pendapatan|pelanggan|lunas|transaksi|keuangan|laba|untung)\b/u';
+    /** Topik yang dijawab SalesChatbot saat Groq tidak bisa dipakai. */
+    private const SALES_TOPICS = '/\b(tagihan|utang|hutang|tunggak\w*|penjualan|omzet|pendapatan|pelanggan|lunas|transaksi|keuangan|laba|untung)\b/u';
 
     public function ask(Request $request, StockChatbot $rules, SalesChatbot $sales, GroqChat $llm): JsonResponse
     {
@@ -30,18 +35,18 @@ class ChatbotController extends Controller
         // Hanya membaca, jadi tidak dimasukkan ke Log Karyawan (setiap pesan akan memenuhi log)
         $request->attributes->set('activity_logged', true);
 
-        if (preg_match(self::LOCAL_ONLY, mb_strtolower($data['message']))) {
-            return response()->json(['reply' => $sales->reply($data['message']), 'source' => 'rules']);
-        }
-
         if ($llm->configured()) {
             $history = collect($data['history'] ?? [])->map(fn ($m) => ['role' => $m['role'], 'content' => $m['text']])->all();
 
-            if (($answer = $llm->reply($data['message'], $history)) !== null) {
+            if (($answer = $llm->reply($request->user(), $data['message'], $history)) !== null) {
                 return response()->json(['reply' => $answer, 'source' => 'llm']);
             }
         }
 
-        return response()->json(['reply' => $rules->reply($data['message']), 'source' => 'rules']);
+        $reply = preg_match(self::SALES_TOPICS, mb_strtolower($data['message']))
+            ? $sales->reply($data['message'])
+            : null;
+
+        return response()->json(['reply' => $reply ?? $rules->reply($data['message']), 'source' => 'rules']);
     }
 }
