@@ -3,8 +3,8 @@ export const UNKNOWN_REPLY =
   "Maaf, saya belum mengerti. Coba tanya: “Stok beras berapa?”, “Barang apa yang mau habis?”, “Siapa saja pelanggan yang belum membayar lunas?” atau “Berapa penjualan hari ini?”";
 
 export const QUICK_PROMPTS = [
-  "Barang apa yang stoknya mau habis?",
-  "Barang apa saja yang habis?",
+  "Ringkasan toko hari ini",
+  "Barang apa yang perlu direstok?",
+  "Berapa penjualan 7 hari terakhir?",
   "Siapa saja pelanggan yang belum membayar lunas?",
-  "Berapa penjualan hari ini?",
 ];

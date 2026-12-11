@@ -6,7 +6,7 @@ import { formatJam } from "../../utils/pos";
 import { api } from "../../api";
 import { QUICK_PROMPTS, UNKNOWN_REPLY } from "../../utils/chatbotReplies";
 
-const GREETING = { id: 0, from: "bot", text: "Halo! Saya asisten Warung. Tanyakan stok barang, barang yang mau habis, tagihan pelanggan, atau penjualan hari ini.", at: new Date() };
+const GREETING = { id: 0, from: "bot", text: "Halo! Saya asisten Warung. Tanyakan apa saja soal toko: stok, penjualan, barang terlaris, tagihan, atau lainnya.", at: new Date() };
 
 /** mode: "closed" (hanya FAB) | "popup" (widget ringkas) | "drawer" (panel samping penuh) */
 export default function ChatbotWidget() {
@@ -30,9 +30,9 @@ export default function ChatbotWidget() {
     setMessages((m) => [...m, { id: Date.now(), from: "user", text: msg, at: new Date() }]);
     setText(""); setTyping(true);
 
-    // Semua jawaban dari server (database): stok lewat LLM + alat baca, tagihan dan penjualan lewat aturan kata kunci. null = tidak dikenali.
+    // Semua jawaban dari server: LLM + alat baca database (kata kunci sebagai cadangan). null = tidak dikenali.
     // Beberapa pesan terakhir ikut dikirim supaya pertanyaan lanjutan ("kalau telur?") nyambung
-    const history = messages.filter((m) => m.id !== GREETING.id).slice(-8).map((m) => ({ role: m.from === "user" ? "user" : "assistant", text: m.text }));
+    const history = messages.filter((m) => m.id !== GREETING.id).slice(-8).map((m) => ({ role: m.from === "user" ? "user" : "assistant", text: m.text.slice(0, 600) })); // server menolak lebih dari 600 huruf
     let reply;
     try {
       const res = await api("/api/chatbot", { method: "POST", body: { message: msg, history } });

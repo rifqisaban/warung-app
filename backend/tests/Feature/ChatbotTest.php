@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Services\StockChatbot;
+use App\Services\StoreTools;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -254,11 +255,88 @@ class ChatbotTest extends TestCase
         $this->assertStringContainsString('kemarin', $this->ask('pendapatan kemarin'));
     }
 
+    public function test_period_in_the_question_is_respected(): void
+    {
+        $this->assertStringContainsString('7 hari terakhir', $this->ask('penjualan seminggu terakhir'));
+        $this->assertStringContainsString('7 hari terakhir', $this->ask('ada berapa transaksi dalam seminggu terakhir?'));
+        $this->assertStringContainsString('30 hari terakhir', $this->ask('omzet 30 hari terakhir'));
+        $this->assertStringContainsString('bulan lalu', $this->ask('penjualan bulan lalu'));
+    }
+
+    public function test_unknown_period_is_admitted_instead_of_answering_with_today(): void
+    {
+        $reply = $this->ask('penjualan tahun lalu');
+
+        $this->assertStringContainsString('belum bisa menghitung periode itu', $reply);
+        $this->assertStringNotContainsString('hari ini Rp', $reply);
+    }
+
     public function test_customer_count_is_answered_from_the_database(): void
     {
         $count = \App\Models\Customer::count();
 
         $this->assertSame("Saat ini ada {$count} pelanggan terdaftar.", $this->ask('berapa jumlah pelanggan?'));
+    }
+
+    // ---------- Saran restok dan ringkasan harian ----------
+
+    private function restockRow(string $name): ?array
+    {
+        return collect(app(StoreTools::class)->run('saran_restok', [])['barang'])->firstWhere('nama', $name);
+    }
+
+    public function test_restock_suggestion_is_based_on_how_fast_a_product_sells(): void
+    {
+        $customer = \App\Models\Customer::create(['name' => "Borong {$this->tag}"]);
+        $fast = $this->product("000 Laris {$this->tag}", 100, 5, 1000);
+        $this->product("000 Awet {$this->tag}", 500, 5);
+        $this->sell($customer->id, $fast, 99, 99000); // sisa 1, terjual 99 dalam 30 hari
+
+        $row = $this->restockRow("000 Laris {$this->tag}");
+        // 99/30 per hari x 14 hari = 47, ditambah stok minimum 5 = 52, dikurangi sisa 1
+        $this->assertSame(51, $row['saran_beli']);
+        $this->assertSame(0, $row['perkiraan_hari_sampai_habis']);
+        $this->assertNull($this->restockRow("000 Awet {$this->tag}"));
+
+        $this->assertStringContainsString('Saran beli 51 pcs', $this->ask('barang apa yang perlu direstok?'));
+    }
+
+    public function test_restock_includes_low_products_that_have_not_sold(): void
+    {
+        $this->product("000 Diam {$this->tag}", 2, 5);
+
+        $row = $this->restockRow("000 Diam {$this->tag}");
+
+        $this->assertNull($row['perkiraan_hari_sampai_habis']);
+        $this->assertSame(8, $row['saran_beli']); // sampai dua kali stok minimum
+    }
+
+    public function test_daily_summary_shows_finance_only_to_admin(): void
+    {
+        $kasir = $this->ask('ringkasan toko hari ini');
+        $admin = $this->actingAs($this->makeUser('admin'))
+            ->postJson('/api/chatbot', ['message' => 'ringkasan toko hari ini'])->assertOk()->json('reply');
+
+        foreach ([$kasir, $admin] as $reply) {
+            $this->assertStringContainsString('Penjualan:', $reply);
+            $this->assertStringContainsString('Stok:', $reply);
+            $this->assertStringContainsString('Belum lunas:', $reply);
+        }
+        $this->assertStringNotContainsString('laba usaha', $kasir);
+        $this->assertStringContainsString('laba usaha', $admin);
+        $this->assertArrayNotHasKey('keuangan_hari_ini', app(StoreTools::class)->run('ringkasan_harian', [], false));
+    }
+
+    public function test_daily_summary_counts_a_new_sale(): void
+    {
+        $before = app(StoreTools::class)->run('ringkasan_harian', [])['penjualan_hari_ini'];
+
+        $customer = \App\Models\Customer::create(['name' => "Harian {$this->tag}"]);
+        $this->sell($customer->id, $this->product("000 Hari {$this->tag}", 50, 5, 10000), 3, 30000);
+
+        $after = app(StoreTools::class)->run('ringkasan_harian', [])['penjualan_hari_ini'];
+        $this->assertSame($before['total'] + 30000, $after['total']);
+        $this->assertSame($before['jumlah_transaksi'] + 1, $after['jumlah_transaksi']);
     }
 
     // ---------- Bukan urusan chatbot stok ----------
