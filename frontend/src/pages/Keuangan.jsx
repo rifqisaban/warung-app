@@ -1169,22 +1169,18 @@ export default function KeuanganPage() {
 
       {/* Week selector (mingguan only) */}
       {tab === "mingguan" && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {/* Pindah bulan untuk daftar minggu */}
-          <div className="flex shrink-0 items-center rounded-lg border border-neutral-200 bg-white">
-            <button type="button" onClick={() => changeWeekMonth(-1)} aria-label="Bulan sebelumnya" title="Bulan sebelumnya" className="flex h-9 w-8 items-center justify-center rounded-l-lg text-neutral-600 hover:bg-neutral-50">
-              <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
-            </button>
-            <span className="min-w-[120px] px-1 text-center text-xs font-semibold capitalize text-neutral-800" aria-live="polite">
-              {formatMonthYear(weekMonth)}
-            </span>
-            <button type="button" onClick={() => changeWeekMonth(1)} aria-label="Bulan berikutnya" title="Bulan berikutnya" className="flex h-9 w-8 items-center justify-center rounded-r-lg text-neutral-600 hover:bg-neutral-50">
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          </div>
+        <div className="mt-4 flex items-center gap-1.5">
+          {/* ‹ = minggu-minggu bulan sebelumnya */}
+          <button
+            type="button" onClick={() => changeWeekMonth(-1)}
+            aria-label={`Minggu-minggu bulan sebelum ${formatMonthYear(weekMonth)}`} title="Bulan sebelumnya"
+            className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
+          >
+            <ChevronLeft className="h-4 w-4" aria-hidden />
+          </button>
 
           {/* Pilihan minggu (Senin–Minggu); rentang lengkap supaya jelas minggu 1 bisa dimulai di bulan sebelumnya */}
-          <div className="flex gap-1.5 overflow-x-auto">
+          <div className="flex min-w-0 gap-1.5 overflow-x-auto" aria-label={`Minggu di ${formatMonthYear(weekMonth)}`}>
             {weeksInMonth.map((w, i) => {
               const isSelected = w.start === selectedWeekStart;
               return (
@@ -1206,6 +1202,15 @@ export default function KeuanganPage() {
               );
             })}
           </div>
+
+          {/* › = minggu-minggu bulan berikutnya */}
+          <button
+            type="button" onClick={() => changeWeekMonth(1)}
+            aria-label={`Minggu-minggu bulan setelah ${formatMonthYear(weekMonth)}`} title="Bulan berikutnya"
+            className="flex h-10 w-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50"
+          >
+            <ChevronRight className="h-4 w-4" aria-hidden />
+          </button>
         </div>
       )}
 
