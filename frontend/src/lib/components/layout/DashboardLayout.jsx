@@ -13,6 +13,7 @@ import {
   Receipt,
   ShoppingBasket,
   Sprout,
+  Truck,
   User,
   Users,
 } from "lucide-react";
@@ -41,6 +42,13 @@ const NAV = [
     label: "Pembelian & Barang Masuk",
     icon: PackagePlus,
     to: "/pembelian",
+  },
+  {
+    id: "pemasok",
+    adminOnly: true,
+    label: "Daftar Pemasok",
+    icon: Truck,
+    to: "/pemasok",
   },
   {
     id: "keuangan",

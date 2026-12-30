@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Info, PackagePlus, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import { ArrowLeft, Info, PackagePlus, Plus, Search, Settings2, Trash2 } from "lucide-react";
 import AdminShell from "../lib/components/layout/AdminShell";
 import { Button, Card, Checkbox, Input, Select, Textarea } from "../lib/components/ui";
 import StockFormModal, { toFormProblem } from "../lib/components/stock/StockFormModal";
@@ -31,12 +31,12 @@ const FIELD_LABEL = {
 
 export default function BuatPembelian() {
   const navigate = useNavigate();
-  const { addPurchase, suppliers, addSupplier, updateSupplier, locations } = usePurchase();
+  const { addPurchase, suppliers, addSupplier, locations } = usePurchase();
   const { products, addProduct } = useStock();
   const supplierOptions = suppliers.map((s) => ({ value: String(s.id), label: s.name }));
   const locationOptions = locations.map((l) => ({ value: l.code, label: l.name }));
   const today = localDate();
-  const [modal, setModal] = useState(null); // "supplier" | "editSupplier" | "product" | "locations" | null
+  const [modal, setModal] = useState(null); // "supplier" | "product" | "locations" | null
   const [receiveAll, setReceiveAll] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,7 +45,6 @@ export default function BuatPembelian() {
   const [invoiceNo, setInvoiceNo] = useState("");
   const [date, setDate] = useState(today);
   const [location, setLocation] = useState("");
-  const selectedSupplier = suppliers.find((s) => String(s.id) === supplierId) ?? null;
   const locationName = locations.find((l) => l.code === location)?.name ?? location;
 
   // Lokasi default = lokasi pertama di daftar; ganti jika lokasi terpilih dihapus
@@ -142,11 +141,6 @@ export default function BuatPembelian() {
     setModal(null);
   };
 
-  const saveEditedSupplier = async (values) => {
-    await updateSupplier(selectedSupplier.id, values);
-    setModal(null);
-  };
-
   return (
     <AdminShell
       breadcrumb={[{ label: "Ruang kerja" }, { label: "Pembelian & Barang Masuk", href: "/pembelian" }]}
@@ -194,15 +188,6 @@ export default function BuatPembelian() {
                     >
                       <Plus className="h-3 w-3" aria-hidden /> Pemasok baru
                     </button>
-                    {selectedSupplier && (
-                      <button
-                        type="button"
-                        onClick={() => setModal("editSupplier")}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-brand-700 hover:underline"
-                      >
-                        <Pencil className="h-3 w-3" aria-hidden /> Edit pemasok
-                      </button>
-                    )}
                   </div>
                 </div>
                 <Input
@@ -561,12 +546,6 @@ export default function BuatPembelian() {
       </div>
 
       <SupplierFormModal open={modal === "supplier"} onSave={saveSupplier} onClose={() => setModal(null)} />
-      <SupplierFormModal
-        open={modal === "editSupplier" && !!selectedSupplier}
-        supplier={selectedSupplier}
-        onSave={saveEditedSupplier}
-        onClose={() => setModal(null)}
-      />
       <LocationManagerModal open={modal === "locations"} onClose={() => setModal(null)} onAdded={(l) => setLocation(l.code)} />
       <StockFormModal open={modal === "product"} lockStock onSave={saveNewProduct} onClose={() => setModal(null)} />
     </AdminShell>

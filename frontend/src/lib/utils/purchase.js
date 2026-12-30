@@ -39,7 +39,7 @@ export const canCancel = (p) => !p.cancelled && p.status === "belum_diterima" &&
 export const PAYMENT_METHODS = [
   { value: "transfer_bank", label: "Transfer bank" },
   { value: "tunai", label: "Tunai" },
-  { value: "cek", label: "Cek / Giro" },
+  { value: "qris", label: "QRIS" },
 ];
 
 export const methodLabel = (v) => PAYMENT_METHODS.find((m) => m.value === v)?.label ?? v;

@@ -20,6 +20,7 @@ import PembelianBarangMasuk from "./pages/PembelianBarangMasuk";
 import BuatPembelian from "./pages/BuatPembelian";
 import DetailPembelian from "./pages/DetailPembelian";
 import TerimaBarang from "./pages/TerimaBarang";
+import DaftarPemasok from "./pages/DaftarPemasok";
 import KeuanganPage from "./pages/Keuangan";
 import PengaturanProfilToko from "./pages/PengaturanProfilToko";
 import DaftarKaryawan from "./pages/DaftarKaryawan";
@@ -68,6 +69,7 @@ export default function App() {
                   <Route path="/pembelian/buat" element={<BuatPembelian />} />
                   <Route path="/pembelian/:id" element={<DetailPembelian />} />
                   <Route path="/pembelian/:id/terima" element={<TerimaBarang />} />
+                  <Route path="/pemasok" element={<DaftarPemasok />} />
 
                   {/* Keuangan */}
                   <Route path="/keuangan" element={<KeuanganPage />} />

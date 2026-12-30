@@ -20,7 +20,7 @@ class Purchase extends Model
 {
     public const TIMEZONE = 'Asia/Jakarta';
 
-    public const PAYMENT_METHODS = ['transfer_bank', 'tunai', 'cek'];
+    public const PAYMENT_METHODS = ['transfer_bank', 'tunai', 'qris'];
 
     protected function casts(): array
     {

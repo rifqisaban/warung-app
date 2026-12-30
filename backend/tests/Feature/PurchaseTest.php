@@ -181,7 +181,7 @@ class PurchaseTest extends TestCase
         $this->postJson("/api/purchases/{$id}/payments", ['amount' => 150000, 'paid_at' => '2026-11-12', 'method' => 'tunai'])
             ->assertOk()->assertJsonPath('data.debt', 200000)->assertJsonPath('data.payments.1.note', 'Cicilan');
 
-        $this->postJson("/api/purchases/{$id}/payments", ['amount' => 200000, 'paid_at' => '2026-11-13', 'method' => 'cek'])
+        $this->postJson("/api/purchases/{$id}/payments", ['amount' => 200000, 'paid_at' => '2026-11-13', 'method' => 'qris'])
             ->assertOk()->assertJsonPath('data.payment_status', 'lunas')->assertJsonPath('data.debt', 0);
 
         $this->postJson("/api/purchases/{$id}/payments", ['amount' => 1, 'paid_at' => '2026-11-13', 'method' => 'tunai'])

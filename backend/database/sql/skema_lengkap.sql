@@ -523,3 +523,7 @@ ON CONFLICT (code) DO NOTHING;
 -- di GitHub. Buat akun dengan password baru, lihat docs/DEPLOY.md bagian "Akun awal".
 
 COMMIT;
+
+-- ---------- 007: metode pembayaran pembelian cek -> qris ----------
+ALTER TABLE purchase_payments DROP CONSTRAINT IF EXISTS purchase_payments_method_check;
+ALTER TABLE purchase_payments ADD CONSTRAINT purchase_payments_method_check CHECK (method IN ('transfer_bank', 'tunai', 'qris'));
