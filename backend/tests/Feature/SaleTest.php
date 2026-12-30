@@ -205,6 +205,33 @@ class SaleTest extends TestCase
         $this->assertSame(47, $this->stock($this->beras));
     }
 
+    public function test_edit_can_change_customer_but_unpaid_sale_keeps_one(): void
+    {
+        $edit = fn (int $id, $customerId) => $this->actingAs($this->kasir)->putJson("/api/sales/{$id}/items", [
+            'items' => [['product_id' => $this->beras, 'qty' => 2]], 'reason' => 'Salah pilih pelanggan', 'customer_id' => $customerId,
+        ]);
+
+        // Lunas: pelanggan umum -> pelanggan terdaftar -> kembali umum
+        $paid = $this->checkout([['product_id' => $this->beras, 'qty' => 2]], 20000);
+        $edit($paid['id'], $this->customerId)->assertOk()->assertJsonPath('data.customer.name', 'Siti Uji Riwayat');
+        $this->assertStringContainsString('pelanggan diganti', DB::table('sale_histories')->where('sale_id', $paid['id'])->latest('id')->value('reason'));
+        $edit($paid['id'], null)->assertOk()->assertJsonPath('data.customer.name', 'Pelanggan umum');
+
+        // Belum lunas tidak boleh dijadikan pelanggan umum
+        $unpaid = $this->checkout([['product_id' => $this->beras, 'qty' => 2]], 5000, $this->customerId);
+        $edit($unpaid['id'], null)->assertUnprocessable()->assertJsonValidationErrors('customer_id');
+    }
+
+    public function test_qris_is_recorded_as_payment_method(): void
+    {
+        $tx = $this->actingAs($this->kasir)->postJson('/api/sales', [
+            'method' => 'QRIS', 'cash' => 10000, 'items' => [['product_id' => $this->beras, 'qty' => 1]],
+        ])->assertCreated()->json('data');
+
+        $this->assertSame('QRIS', $tx['method']);
+        $this->assertSame('qris', DB::table('sale_payments')->where('sale_id', $tx['id'])->value('method'));
+    }
+
     public function test_payment_settles_sale(): void
     {
         $tx = $this->checkout([['product_id' => $this->beras, 'qty' => 2]], 5000, $this->customerId);

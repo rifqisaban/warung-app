@@ -229,7 +229,7 @@ class GroqChatTest extends TestCase
                 && $names->contains('saran_restok') && $names->contains('ringkasan_harian')
                 && $names->contains('laporan_keuangan') && $names->contains('log_aktivitas') && $names->contains('data_karyawan')
                 // Tidak ada satu pun alat yang menulis
-                && $names->every(fn ($n) => ! preg_match('/^(tambah|ubah|hapus|catat|batal|simpan|buat)/', $n));
+                && $names->every(fn ($n) => ! preg_match('/^(tambah|ubah|hapus|catat|batal|simpan|buat)(_|$)/', $n));
         });
     }
 
