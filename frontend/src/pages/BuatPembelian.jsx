@@ -8,6 +8,7 @@ import SupplierFormModal from "../lib/components/purchase/SupplierFormModal";
 import LocationManagerModal from "../lib/components/purchase/LocationManagerModal";
 import { PAYMENT_METHODS, PILL_CLASS, formatDateShort, qtyText, unitOf } from "../lib/utils/purchase";
 import { formatRupiah } from "../lib/utils/format";
+import { formatAngka, parseAngka } from "../lib/utils/pos";
 import { cn } from "../lib/utils/cn";
 import { usePurchase } from "../lib/stores/PurchaseContext";
 import { useStock } from "../lib/stores/StockContext";
@@ -330,13 +331,12 @@ export default function BuatPembelian() {
                               <div className="flex h-8 w-28 items-center rounded-md border border-neutral-200 bg-white px-2 focus-within:border-brand-600 focus-within:ring-4 focus-within:ring-brand-600/15">
                                 <span className="text-[11px] text-neutral-500">Rp</span>
                                 <input
-                                  type="number"
-                                  min={0}
+                                  inputMode="numeric"
                                   aria-label={`Harga modal ${item.productName}`}
-                                  // 0 ditampilkan kosong (placeholder "0"); kalau tidak, mengetik "5" menjadi "05"
-                                  value={item.buyPrice || ""}
+                                  // 0 ditampilkan kosong (placeholder "0"); angka diberi titik ribuan supaya mudah dibaca
+                                  value={item.buyPrice ? formatAngka(item.buyPrice) : ""}
                                   placeholder="0"
-                                  onChange={(e) => updateItem(idx, "buyPrice", Math.max(0, Number(e.target.value)))}
+                                  onChange={(e) => updateItem(idx, "buyPrice", parseAngka(e.target.value))}
                                   className={`w-full min-w-0 bg-transparent pl-1 text-xs text-neutral-900 focus:outline-none ${MONO}`}
                                 />
                               </div>
@@ -393,13 +393,11 @@ export default function BuatPembelian() {
                       Rp
                     </span>
                     <input
-                      type="number"
-                      min={0}
-                      max={total}
-                      // 0 ditampilkan kosong (placeholder "0"); kalau tidak, mengetik "3" menjadi "03"
-                      value={initialPayment || ""}
+                      inputMode="numeric"
+                      // 0 ditampilkan kosong (placeholder "0"); angka diberi titik ribuan supaya mudah dibaca
+                      value={initialPayment ? formatAngka(initialPayment) : ""}
                       placeholder="0"
-                      onChange={(e) => setInitialPayment(Math.max(0, Math.min(total, Number(e.target.value))))}
+                      onChange={(e) => setInitialPayment(Math.min(total, parseAngka(e.target.value)))}
                       className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-3 text-xs tabular-nums text-neutral-900 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
                     />
                   </div>

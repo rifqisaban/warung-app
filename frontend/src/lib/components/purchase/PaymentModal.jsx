@@ -4,6 +4,7 @@ import Modal, { ModalBody, ModalFooter } from "../ui/Modal";
 import { Button } from "../ui";
 import { cn } from "../../utils/cn";
 import { formatRupiah } from "../../utils/format";
+import { formatAngka, parseAngka } from "../../utils/pos";
 import { PAYMENT_METHODS, purchaseDebt, purchasePaid, purchaseTotal } from "../../utils/purchase";
 
 const FIELD =
@@ -95,11 +96,10 @@ export default function PaymentModal({ open, purchase, onClose, onSave }) {
             </span>
             <input
               id="jumlah-bayar"
-              type="number"
-              min={1}
-              max={debt}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              inputMode="numeric"
+              value={Number(amount) ? formatAngka(amount) : ""}
+              placeholder="0"
+              onChange={(e) => setAmount(parseAngka(e.target.value))}
               className={cn(FIELD, "pl-8 font-mono tabular-nums")}
             />
           </div>

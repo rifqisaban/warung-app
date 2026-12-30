@@ -3,6 +3,8 @@ import { api } from "../api";
 const p2 = (x) => String(x).padStart(2, "0");
 
 export const formatAngka = (n = 0) => new Intl.NumberFormat("id-ID").format(Math.round(n));
+/** Kebalikan formatAngka untuk kolom isian uang: "8.000.000" -> 8000000 (selain angka diabaikan). */
+export const parseAngka = (s) => Number(String(s ?? "").replace(/\D/g, "")) || 0;
 // Format Rupiah memakai util milik proyek (lib/utils/format.js): "Rp68.000", negatif "-Rp68.000".
 export { formatRupiah } from "./format";
 

@@ -234,7 +234,7 @@ export default function PembelianBarangMasuk() {
                         <td className="px-3 py-3.5">
                           <span className={PILL_CLASS[receipt.tone]}>{receipt.label}</span>
                         </td>
-                        <td className={cn(MONO, "px-3 py-3.5 text-neutral-700")}>{formatRupiah(purchaseDebt(p))}</td>
+                        <td className={cn(MONO, "px-3 py-3.5", purchaseDebt(p) > 0 ? "font-semibold text-red-600" : "text-neutral-700")}>{formatRupiah(purchaseDebt(p))}</td>
                         <td className="px-3 py-3.5 text-neutral-700">{formatDateShort(p.dueDate)}</td>
                         <td className="px-3 py-3.5">
                           <span className={PILL_CLASS[pay.tone]}>{pay.label}</span>

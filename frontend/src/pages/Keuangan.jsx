@@ -20,7 +20,7 @@ import { Button, Card } from "../lib/components/ui";
 import Pagination from "../lib/components/ui/Pagination";
 import { formatRupiah } from "../lib/utils/format";
 import { cn } from "../lib/utils/cn";
-import { getStoreProfile } from "../lib/utils/pos";
+import { formatAngka, getStoreProfile, parseAngka } from "../lib/utils/pos";
 import {
   addFinanceCategory,
   addFinanceType,
@@ -453,11 +453,10 @@ function CatatModal({ open, onClose, onSave, entry = null, onDelete, types, onTy
               <div className="relative">
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-xs text-neutral-400">Rp</span>
                 <input
-                  type="number"
-                  min={0}
+                  inputMode="numeric"
                   placeholder="150.000"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  value={Number(amount) ? formatAngka(amount) : ""}
+                  onChange={(e) => setAmount(String(parseAngka(e.target.value) || ""))}
                   className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-8 pr-3 text-xs tabular-nums text-neutral-900 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
                 />
               </div>
