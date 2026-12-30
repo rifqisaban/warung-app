@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ChevronDown, PackageCheck, Plus, Search, Info } from "lucide-react";
+import { ChevronDown, ChevronRight, PackageCheck, Plus, Search, Info } from "lucide-react";
 import AdminShell from "../lib/components/layout/AdminShell";
 import { Button, Card } from "../lib/components/ui";
 import PaymentModal from "../lib/components/purchase/PaymentModal";
@@ -283,15 +283,16 @@ function SelectedInvoice({ purchase: p, navigate, addPayment }) {
   return (
     <div className="grid gap-5 lg:grid-cols-5">
       <Card className="p-5 lg:col-span-3">
-        <div className="flex items-center justify-between">
-          <Link
-            to={`/pembelian/${p.id}`}
-            className="text-sm font-bold text-neutral-900 hover:underline"
-            aria-label={`Lihat detail ${p.purchaseNo}`}
-          >
-            {p.purchaseNo}
-          </Link>
-          <span className="text-xs font-semibold text-brand-700">{p.supplierName}</span>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <Link to={`/pembelian/${p.id}`} className="text-sm font-bold text-neutral-900 hover:underline">
+              {p.purchaseNo}
+            </Link>
+            <p className="text-xs font-semibold text-brand-700">{p.supplierName}</p>
+          </div>
+          <Button size="sm" variant="outline" fullWidth={false} onClick={() => navigate(`/pembelian/${p.id}`)} aria-label={`Lihat detail ${p.purchaseNo}`}>
+            Lihat detail <ChevronRight className="h-4 w-4" aria-hidden />
+          </Button>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <span className={PILL_CLASS[receipt.tone]}>{receipt.label}</span>
