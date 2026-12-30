@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronDown, ChevronUp, FileText, Pencil, Printer, Search, Wallet, XCircle } from "lucide-react";
 import { Badge, Button, Card, Input, Pagination, Select } from "../lib/components/ui";
 import { cn } from "../lib/utils/cn";
-import { INVOICE_SIZES, formatAngka, formatJam, formatRupiah, formatTanggal, formatTglJam, getInvoiceSize, printDoc, setInvoiceSize, toInputDate } from "../lib/utils/pos";
+import { INVOICE_SIZES, formatAngka, formatJam, formatRupiah, formatTanggal, formatTglJam, printDoc, toInputDate } from "../lib/utils/pos";
 import { api } from "../lib/api";
 import { useStockAdjust } from "../lib/hooks/useCatalog";
 import { useStock } from "../lib/stores/StockContext";
@@ -100,7 +100,6 @@ function RiwayatTransaksiContent() {
   const [selectedId, setSelectedId] = useState(location.state?.selectedId ?? null);
   const [payOpen, setPayOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [invoiceSize, setInvoiceSizeState] = useState(getInvoiceSize);
 
   const [rows, setRows] = useState([]);
   const [meta, setMeta] = useState({ total: 0, page_count: 1 });
@@ -295,23 +294,13 @@ function RiwayatTransaksiContent() {
               </div>
               <ReceiptPeek key={selected.id} tx={selected} />
 
-              <div className="mt-3 grid grid-cols-2 gap-2">
-                <Button onClick={() => printDoc("receipt")}><Printer className="h-4 w-4" aria-hidden /> Cetak struk</Button>
-                <Button variant="outline" onClick={() => printDoc("invoice", invoiceSize)}><FileText className="h-4 w-4" aria-hidden /> Cetak faktur {invoiceSize}</Button>
-              </div>
-              {/* Ukuran faktur diingat di komputer ini (sama dengan pilihan di Kasir) */}
-              <div className="mt-2 flex items-center justify-end gap-2 text-xs text-neutral-500">
-                Ukuran faktur
-                <div role="group" aria-label="Ukuran faktur" className="flex overflow-hidden rounded-lg border border-neutral-200 bg-white">
-                  {INVOICE_SIZES.map((s) => (
-                    <button
-                      key={s} type="button" aria-pressed={invoiceSize === s} onClick={() => { setInvoiceSizeState(s); setInvoiceSize(s); }}
-                      className={cn("px-3 py-1 font-semibold transition-colors", invoiceSize === s ? "bg-brand-50 text-brand-700" : "text-neutral-500 hover:bg-neutral-100")}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                <Button className="px-2" onClick={() => printDoc("receipt")}><Printer className="h-4 w-4 shrink-0" aria-hidden /> Cetak struk</Button>
+                {INVOICE_SIZES.map((s) => (
+                  <Button key={s} variant="outline" className="px-2" onClick={() => printDoc("invoice", s)}>
+                    <FileText className="h-4 w-4 shrink-0" aria-hidden /> Faktur {s}
+                  </Button>
+                ))}
               </div>
 
               {!selected.cancelled && (
