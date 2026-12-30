@@ -16,6 +16,7 @@ import EditPaymentModal from "../lib/components/transaksi/EditPaymentModal";
 import CancelTransactionModal from "../lib/components/transaksi/CancelTransactionModal";
 
 const PAGE_SIZES = [10, 25, 50];
+const FILTER_SELECT = "!h-10 truncate !pr-8 !text-xs"; // ! karena cn() tidak menimpa class h-11/text-sm bawaan Select
 const METHOD_OPTIONS = [{ value: "", label: "Semua metode" }, { value: "Tunai", label: "Tunai" }, { value: "TF", label: "Transfer" }, { value: "QRIS", label: "QRIS" }];
 const STATUS_OPTIONS = [{ value: "", label: "Semua status" }, { value: "Lunas", label: "Lunas" }, { value: "Belum Lunas", label: "Belum Lunas" }, { value: "Dibatalkan", label: "Dibatalkan" }];
 
@@ -232,16 +233,17 @@ function RiwayatTransaksiContent() {
             <span className="text-xs font-semibold text-brand-600">{rangeLabel(dateFrom, dateTo)}</span>
 
           </div>
-          <div className="mb-4 flex flex-wrap gap-2">
-            <div className="relative min-w-[200px] flex-1">
+          {/* Satu baris di layar lebar: kolom cari lebih lebar, 4 filter sama lebar */}
+          <div className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-[minmax(0,1.6fr)_repeat(4,minmax(0,1fr))]">
+            <div className="relative col-span-2 lg:col-span-1">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden />
-              <input value={q} onChange={(e) => reset(setQ)(e.target.value)} placeholder="Cari nomor transaksi atau pelanggan..." aria-label="Cari transaksi atau pelanggan"
-                className="h-11 w-full rounded-lg border border-neutral-200 pl-10 pr-3 text-sm placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15" />
+              <input value={q} onChange={(e) => reset(setQ)(e.target.value)} placeholder="Cari nomor transaksi / pelanggan..." aria-label="Cari transaksi atau pelanggan"
+                className="h-10 w-full rounded-lg border border-neutral-200 pl-9 pr-3 text-xs placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15" />
             </div>
-            <div className="w-44"><Select aria-label="Filter jenis barang" options={categoryOptions} value={categoryId} onChange={(e) => reset(setCategoryId)(e.target.value)} /></div>
-            <div className="w-40"><Select aria-label="Filter kasir" options={cashierOptions} value={cashierId} onChange={(e) => reset(setCashierId)(e.target.value)} /></div>
-            <div className="w-40"><Select aria-label="Filter metode" options={METHOD_OPTIONS} value={method} onChange={(e) => reset(setMethod)(e.target.value)} /></div>
-            <div className="w-40"><Select aria-label="Filter status" options={STATUS_OPTIONS} value={status} onChange={(e) => reset(setStatus)(e.target.value)} /></div>
+            <Select aria-label="Filter jenis barang" selectClassName={FILTER_SELECT} options={categoryOptions} value={categoryId} onChange={(e) => reset(setCategoryId)(e.target.value)} />
+            <Select aria-label="Filter kasir" selectClassName={FILTER_SELECT} options={cashierOptions} value={cashierId} onChange={(e) => reset(setCashierId)(e.target.value)} />
+            <Select aria-label="Filter metode" selectClassName={FILTER_SELECT} options={METHOD_OPTIONS} value={method} onChange={(e) => reset(setMethod)(e.target.value)} />
+            <Select aria-label="Filter status" selectClassName={FILTER_SELECT} options={STATUS_OPTIONS} value={status} onChange={(e) => reset(setStatus)(e.target.value)} />
           </div>
 
           <div className="overflow-x-auto rounded-lg border border-neutral-100">
