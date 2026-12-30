@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, LayoutGrid, List, Search } from "lucide-react";
+import { CalendarDays, ChevronDown, LayoutGrid, List, Search } from "lucide-react";
 import { GENERAL_CUSTOMER } from "../lib/data/posMockData";
 import { formatTanggal, getInvoiceSize, getProductView, printDoc, setInvoiceSize, setProductView } from "../lib/utils/pos";
 import { cn } from "../lib/utils/cn";
@@ -10,6 +10,7 @@ import AdminShell from "../lib/components/layout/AdminShell";
 import { useCart } from "../lib/hooks/useCart";
 import { useCatalog, useStockAdjust } from "../lib/hooks/useCatalog";
 import ProductCard from "../lib/components/pos/ProductCard";
+import FilterSelect from "../lib/components/stock/FilterSelect";
 import CartPanel from "../lib/components/pos/CartPanel";
 import CustomerPickerModal from "../lib/components/pos/CustomerPickerModal";
 import PaymentSuccess from "../lib/components/pos/PaymentSuccess";
@@ -119,33 +120,28 @@ function KasirContent() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <section>
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden />
-              <input
-                ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari barang"
-                placeholder="Cari nama barang atau pindai barcode...  F2"
-                className="h-12 w-full rounded-lg border border-neutral-200 bg-white pl-11 pr-4 text-sm placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
-              />
-            </div>
-            <div className="mt-3 flex items-start justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5">
-                {["", ...categories.map((x) => x.name)].map((c) => (
-                  <button
-                    key={c || "semua"} type="button" onClick={() => setCategory(c)} aria-pressed={category === c}
-                    className={cn("rounded-full px-3 py-1 text-[11px] font-medium transition-colors", category === c ? "bg-brand-600 text-white" : "bg-white text-neutral-600 hover:bg-neutral-200")}
-                  >
-                    {c || "Semua"}
-                  </button>
-                ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative min-w-[200px] flex-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-500" aria-hidden />
+                <input
+                  ref={searchRef} value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Cari barang"
+                  placeholder="Cari nama barang atau pindai barcode...  F2"
+                  className="h-10 w-full rounded-lg border border-neutral-200 bg-white pl-11 pr-4 text-sm placeholder:text-neutral-400 focus:border-brand-600 focus:outline-none focus:ring-4 focus:ring-brand-600/15"
+                />
               </div>
-              <div role="group" aria-label="Tampilan barang" className="flex shrink-0 overflow-hidden rounded-full border border-neutral-200 bg-white">
+              <FilterSelect
+                icon={ChevronDown} label="Filter kategori" placeholder="Semua kategori"
+                options={categories.map((c) => ({ value: c.name, label: c.name }))}
+                value={category} onChange={(e) => setCategory(e.target.value)}
+              />
+              <div role="group" aria-label="Tampilan barang" className="flex shrink-0 overflow-hidden rounded-lg border border-neutral-200 bg-white">
                 {[
                   { v: "list", Icon: List, label: "Tampilan daftar" },
                   { v: "grid", Icon: LayoutGrid, label: "Tampilan kotak" },
                 ].map(({ v, Icon, label }) => (
                   <button
                     key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v} aria-label={label} title={label}
-                    className={cn("flex h-7 w-9 items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30", view === v ? "bg-brand-50 text-brand-700" : "text-neutral-500 hover:bg-neutral-100")}
+                    className={cn("flex h-[38px] w-10 items-center justify-center transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600/30", view === v ? "bg-brand-50 text-brand-700" : "text-neutral-500 hover:bg-neutral-100")}
                   >
                     <Icon className="h-4 w-4" aria-hidden />
                   </button>
