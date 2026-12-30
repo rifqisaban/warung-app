@@ -11,6 +11,8 @@ import { totalOf, remainingOf, statusOf, STATUS_VARIANT } from "../lib/utils/tra
 import { makeEditTransactionSchema } from "../lib/schemas/transaction";
 import { fetchSale, updateSaleItems } from "../lib/utils/sales";
 import AdminShell from "../lib/components/layout/AdminShell";
+import CustomerPickerModal from "../lib/components/pos/CustomerPickerModal";
+import { GENERAL_CUSTOMER } from "../lib/data/posMockData";
 
 function Thumb() {
   return (
@@ -63,6 +65,12 @@ function EditTransaksiForm({ tx }) {
   });
   const { fields, append, remove, update } = useFieldArray({ control, name: "items" });
 
+  // Pelanggan bisa diganti (mis. transaksi tercatat sebagai pelanggan umum padahal pelanggan terdaftar)
+  const [customer, setCustomer] = useState(tx.customer);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const customerChanged = customer.id !== tx.customer.id;
+  const dirty = isDirty || customerChanged;
+
   const items = watch("items");
   const newTotal = totalOf(items);
   const newUnits = items.reduce((s, i) => s + (Number(i.qty) || 0), 0);
@@ -109,7 +117,11 @@ function EditTransaksiForm({ tx }) {
     setSubmitError("");
     try {
       // Server menyesuaikan stok & total; harga barang lama tetap memakai harga saat transaksi
-      const saved = await updateSaleItems(tx.id, v.items, v.reason.trim());
+      if (newRemaining > 0 && customer.id === GENERAL_CUSTOMER.id) {
+        setSubmitError("Transaksi belum lunas harus memiliki pelanggan terdaftar. Pilih pelanggan dulu.");
+        return;
+      }
+      const saved = await updateSaleItems(tx.id, v.items, v.reason.trim(), customer);
       // Tampilan stok lokal: kembali sebesar qty lama, lalu berkurang sebesar qty baru
       const delta = {};
       tx.items.forEach((i) => { delta[i.id] = (delta[i.id] ?? 0) + i.qty; });
@@ -125,6 +137,7 @@ function EditTransaksiForm({ tx }) {
     .map((p) => ({ value: p.id, label: `${p.name} — ${formatRupiah(p.price)} (stok ${p.stock})` }));
 
   return (
+    <>
     <form onSubmit={handleSubmit(onSubmit)} noValidate>
       <button type="button" onClick={() => navigate("/riwayat-transaksi", { state: { selectedId: tx.id } })} className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-brand-600 hover:underline">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden /> Riwayat Transaksi
@@ -134,12 +147,23 @@ function EditTransaksiForm({ tx }) {
           <h1 className="text-2xl font-bold tracking-tight">Edit transaksi</h1>
           <p className="mt-1 text-xs text-neutral-500">Ubah daftar belanja tanpa mengubah pembayaran yang sudah diterima.</p>
         </div>
-        {isDirty && <Badge variant="warning">Belum tersimpan</Badge>}
+        {dirty && <Badge variant="warning">Belum tersimpan</Badge>}
       </div>
 
       <Card className="mt-5 grid gap-4 p-5 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-center">
         <div><p className="text-xs text-neutral-500">Transaksi</p><p className="mt-1 font-mono text-sm font-bold">#{tx.no}</p></div>
-        <div><p className="text-xs text-neutral-500">Pelanggan</p><p className="mt-1 text-sm font-bold">{tx.customer.name}</p></div>
+        <div>
+          <p className="text-xs text-neutral-500">Pelanggan</p>
+          <p className="mt-1 text-sm font-bold">{customer.name}</p>
+          <div className="mt-1 flex flex-wrap gap-x-3 text-[11px] font-semibold">
+            <button type="button" onClick={() => setPickerOpen(true)} className="text-brand-700 hover:underline">
+              {customer.id === GENERAL_CUSTOMER.id ? "+ Pilih pelanggan" : "Ganti pelanggan"}
+            </button>
+            {customer.id !== GENERAL_CUSTOMER.id && (
+              <button type="button" onClick={() => setCustomer({ ...GENERAL_CUSTOMER })} className="text-neutral-500 hover:underline">Jadikan pelanggan umum</button>
+            )}
+          </div>
+        </div>
         <div><p className="text-xs text-neutral-500">Tanggal transaksi</p><p className="mt-1 text-sm font-medium">{formatTglJam(tx.date)}</p></div>
         <Badge variant={STATUS_VARIANT[status]}>{status}</Badge>
       </Card>
@@ -246,7 +270,7 @@ function EditTransaksiForm({ tx }) {
           : <p className="text-xs text-neutral-500">Periksa kembali daftar belanja sebelum menyimpan.</p>}
         <div className="flex gap-2">
           <Button type="button" variant="outline" fullWidth={false} onClick={() => navigate("/riwayat-transaksi", { state: { selectedId: tx.id } })}>Batal</Button>
-          <Button type="submit" fullWidth={false} loading={isSubmitting} disabled={!isDirty}>Simpan perubahan</Button>
+          <Button type="submit" fullWidth={false} loading={isSubmitting} disabled={!dirty}>Simpan perubahan</Button>
         </div>
       </Card>
 
@@ -258,6 +282,9 @@ function EditTransaksiForm({ tx }) {
         </ModalFooter>
       </Modal>
     </form>
+    {/* Di luar <form>: jendela pelanggan punya form sendiri (tambah pelanggan) */}
+    <CustomerPickerModal open={pickerOpen} onClose={() => setPickerOpen(false)} selectedId={customer.id} onSelect={setCustomer} />
+    </>
   );
 }
 

@@ -23,7 +23,7 @@ class SaleController extends Controller
     private const MAX_QTY = 1_000_000;
 
     /** Label frontend -> nilai database. */
-    private const METHODS = ['Tunai' => 'tunai', 'TF' => 'transfer'];
+    private const METHODS = ['Tunai' => 'tunai', 'TF' => 'transfer', 'QRIS' => 'qris'];
 
     private const STATUSES = ['Lunas' => 'lunas', 'Belum Lunas' => 'belum_lunas', 'Dibatalkan' => 'batal'];
 
@@ -140,20 +140,24 @@ class SaleController extends Controller
         return response()->json(['data' => $sale->toDetailApi()], 201);
     }
 
-    /** Edit Transaksi: ganti daftar barang + alasan. */
+    /** Edit Transaksi: ganti daftar barang (dan pelanggan, bila customer_id dikirim) + alasan. */
     public function updateItems(Request $request, Sale $sale): JsonResponse
     {
         $data = $request->validate([
             ...$this->itemRules(),
+            'customer_id' => ['sometimes', 'nullable', 'integer', 'exists:customers,id'],
             'reason' => ['required', 'string', 'min:5', 'max:300'],
         ], [
             ...$this->itemMessages(),
+            'customer_id.exists' => 'Pelanggan tidak ditemukan',
             'reason.required' => 'Alasan perubahan wajib diisi (min. 5 karakter).',
             'reason.min' => 'Alasan perubahan wajib diisi (min. 5 karakter).',
             'reason.max' => 'Maksimal 300 karakter.',
         ]);
 
-        $sale = $this->sales->editItems($sale, $data['items'], trim($data['reason']), $request->user());
+        // customer_id tidak dikirim = pelanggan tidak diubah; null = pelanggan umum
+        $customerId = array_key_exists('customer_id', $data) ? $data['customer_id'] : $sale->customer_id;
+        $sale = $this->sales->editItems($sale, $data['items'], trim($data['reason']), $request->user(), $customerId);
 
         $this->logger->record($request, 'transaksi', 'ubah', "Mengubah barang transaksi #{$sale->invoice_no}: ".trim($data['reason']), $sale);
 

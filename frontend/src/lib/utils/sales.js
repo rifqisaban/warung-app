@@ -70,10 +70,14 @@ export const createSale = ({ customer, method, cash, items, printDoc, printSize 
     },
   }).then((r) => saleFromApi(r.data));
 
-export const updateSaleItems = (id, items, reason) =>
+export const updateSaleItems = (id, items, reason, customer) =>
   api(`/api/sales/${id}/items`, {
     method: "PUT",
-    body: { items: items.map((i) => ({ product_id: i.id, qty: Number(i.qty) })), reason },
+    body: {
+      items: items.map((i) => ({ product_id: i.id, qty: Number(i.qty) })),
+      reason,
+      ...(customer && { customer_id: customerApiId(customer.id) }),
+    },
   }).then((r) => saleFromApi(r.data));
 
 export const addSalePayment = (id, pay) =>

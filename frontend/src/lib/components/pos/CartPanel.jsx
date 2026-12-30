@@ -7,6 +7,7 @@ import { INVOICE_SIZES, formatRupiah } from "../../utils/pos";
 const METHODS = [
   { value: "Tunai", label: "Tunai" },
   { value: "TF", label: "Transfer" },
+  { value: "QRIS", label: "QRIS" },
 ];
 const QUICK_CASH = [10000, 20000, 50000, 100000];
 // "none": transaksi tetap tersimpan, hanya tidak membuka dialog cetak (bisa dicetak ulang nanti)

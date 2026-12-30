@@ -35,7 +35,7 @@ export const makeEditTransactionSchema = ({ paid, limitOf }) =>
 export const makePaymentSchema = (remaining) =>
   z.object({
     date: z.string().min(1, "Tanggal pelunasan wajib diisi"),
-    method: z.enum(["Tunai", "TF"], { errorMap: () => ({ message: "Pilih metode pelunasan" }) }),
+    method: z.enum(["Tunai", "TF", "QRIS"], { errorMap: () => ({ message: "Pilih metode pelunasan" }) }),
     amount: z.coerce
       .number({ invalid_type_error: "Nominal harus berupa angka" })
       .int("Nominal harus bilangan bulat")

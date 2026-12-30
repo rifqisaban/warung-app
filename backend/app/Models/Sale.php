@@ -23,9 +23,9 @@ class Sale extends Model
 
     /**
      * Nilai database -> label tampilan (struk, faktur, riwayat, Excel). Hanya untuk ditampilkan:
-     * kode yang dikirim frontend tetap "Tunai" / "TF" (lihat SaleController::METHODS).
+     * kode yang dikirim frontend tetap "Tunai" / "TF" / "QRIS" (lihat SaleController::METHODS).
      */
-    public const METHOD_LABELS = ['tunai' => 'Tunai', 'transfer' => 'Transfer'];
+    public const METHOD_LABELS = ['tunai' => 'Tunai', 'transfer' => 'Transfer', 'qris' => 'QRIS'];
 
     public const STATUS_LABELS = ['lunas' => 'Lunas', 'belum_lunas' => 'Belum Lunas', 'batal' => 'Dibatalkan'];
 

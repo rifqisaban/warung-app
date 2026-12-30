@@ -90,9 +90,9 @@ class SaleService
      *
      * @param  array<array{product_id:int, qty:int}>  $items
      */
-    public function editItems(Sale $sale, array $items, string $reason, User $user): Sale
+    public function editItems(Sale $sale, array $items, string $reason, User $user, ?int $customerId = null): Sale
     {
-        return DB::transaction(function () use ($sale, $items, $reason, $user) {
+        return DB::transaction(function () use ($sale, $items, $reason, $user, $customerId) {
             $sale = $this->lock($sale);
 
             $old = $sale->items()->get();
@@ -103,6 +103,20 @@ class SaleService
                 throw ValidationException::withMessages([
                     'items' => 'Total baru ('.$this->rupiah($total).') tidak boleh lebih kecil dari pembayaran yang sudah diterima ('.$this->rupiah($sale->paid_amount).').',
                 ]);
+            }
+
+            $customer = $customerId ? Customer::find($customerId) : null;
+            if (Sale::statusFor($total, $sale->paid_amount) === 'belum_lunas' && ! $customer) {
+                throw ValidationException::withMessages([
+                    'customer_id' => 'Transaksi belum lunas harus memiliki pelanggan terdaftar.',
+                ]);
+            }
+            $customerChanged = (int) $sale->customer_id !== (int) $customer?->id;
+            if ($customerChanged) {
+                $oldName = $sale->customer_name ?: Sale::GENERAL_CUSTOMER;
+                $newName = $customer?->name ?? Sale::GENERAL_CUSTOMER;
+                // Kolom alasan maksimal 300 huruf
+                $reason = mb_substr("{$reason} (pelanggan diganti: {$oldName} ke {$newName})", 0, 300);
             }
 
             // Selisih stok per barang: qty lama dikembalikan, qty baru dipotong
@@ -125,6 +139,7 @@ class SaleService
             $sale->forceFill([
                 'total' => $total,
                 'payment_status' => Sale::statusFor($total, $sale->paid_amount),
+                ...($customerChanged ? ['customer_id' => $customer?->id, 'customer_name' => $customer?->name] : []),
             ])->save();
 
             $this->history($sale, 'edit', $reason, $user);
