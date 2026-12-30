@@ -5,7 +5,8 @@ import { Badge, Button, Card, Pagination, Select } from "../lib/components/ui";
 import AdminShell from "../lib/components/layout/AdminShell";
 import SupplierFormModal from "../lib/components/purchase/SupplierFormModal";
 import { cn } from "../lib/utils/cn";
-import { formatRupiah, formatTanggal } from "../lib/utils/pos";
+import { formatRupiah } from "../lib/utils/pos";
+import { formatDateShort } from "../lib/utils/purchase";
 import { usePurchase } from "../lib/stores/PurchaseContext";
 
 const PAGE_SIZE = 8;
@@ -72,7 +73,7 @@ function SupplierInspection({ supplier, summary, onOpen }) {
                     <button type="button" onClick={() => onOpen(p.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-neutral-50">
                       <div className="min-w-0">
                         <p className="font-mono">#{p.purchaseNo}</p>
-                        <p className="text-neutral-500">{formatTanggal(p.date)} · total {formatRupiah(p.total)}, dibayar {formatRupiah(p.paid)}</p>
+                        <p className="text-neutral-500">{formatDateShort(p.date)} · total {formatRupiah(p.total)}, dibayar {formatRupiah(p.paid)}</p>
                       </div>
                       <span className="shrink-0 font-mono font-semibold text-red-600">{formatRupiah(p.debt)}</span>
                     </button>
