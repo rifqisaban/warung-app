@@ -295,9 +295,9 @@ function RiwayatTransaksiContent() {
               <ReceiptPeek key={selected.id} tx={selected} />
 
               <div className="mt-3 grid grid-cols-3 gap-2">
-                <Button className="px-2" onClick={() => printDoc("receipt")}><Printer className="h-4 w-4 shrink-0" aria-hidden /> Cetak struk</Button>
+                <Button size="sm" className="gap-1.5 whitespace-nowrap px-2" onClick={() => printDoc("receipt")}><Printer className="h-4 w-4 shrink-0" aria-hidden /> Cetak struk</Button>
                 {INVOICE_SIZES.map((s) => (
-                  <Button key={s} variant="outline" className="px-2" onClick={() => printDoc("invoice", s)}>
+                  <Button key={s} size="sm" variant="outline" className="gap-1.5 whitespace-nowrap px-2" onClick={() => printDoc("invoice", s)}>
                     <FileText className="h-4 w-4 shrink-0" aria-hidden /> Faktur {s}
                   </Button>
                 ))}
