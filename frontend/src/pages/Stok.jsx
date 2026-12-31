@@ -21,6 +21,8 @@ const STATUS_OPTIONS = [
 
 const TH = "px-4 py-2.5 text-[10px] font-semibold uppercase tracking-wide text-neutral-500";
 
+const noteKey = (p) => (p.note ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+
 export default function StockPage() {
   const navigate = useNavigate();
   const { products, categories, loading, error, reload, addProduct, updateProduct, deleteProduct } = useStock();
@@ -28,6 +30,7 @@ export default function StockPage() {
   const [query, setQuery] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [status, setStatus] = useState("");
+  const [note, setNote] = useState("");
 
   // Satu state untuk semua modal: { type: "add" | "categories" } | { type: "edit"|"delete", product }
   const [modal, setModal] = useState(null);
@@ -40,6 +43,13 @@ export default function StockPage() {
     return { low, out };
   }, [products]);
 
+  // Keterangan (mis. "Per Karung") diketik bebas, jadi dikelompokkan tanpa beda huruf besar/spasi
+  const noteOptions = useMemo(() => {
+    const seen = new Map();
+    for (const p of products) if (noteKey(p) && !seen.has(noteKey(p))) seen.set(noteKey(p), p.note.trim());
+    return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "id"));
+  }, [products]);
+
   // Semua barang tampil sekaligus (tanpa pagination), hanya disaring filter
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -47,9 +57,10 @@ export default function StockPage() {
       (p) =>
         (!q || p.name.toLowerCase().includes(q)) &&
         (!categoryId || String(p.categoryId) === categoryId) &&
-        (!status || getStockStatus(p).key === status)
+        (!status || getStockStatus(p).key === status) &&
+        (!note || noteKey(p) === note)
     );
-  }, [products, query, categoryId, status]);
+  }, [products, query, categoryId, status, note]);
 
   const closeModal = () => {
     setModal(null);
@@ -153,6 +164,14 @@ export default function StockPage() {
                   options={categories.map((c) => ({ value: String(c.id), label: c.name }))}
                   value={categoryId}
                   onChange={(e) => setCategoryId(e.target.value)}
+                />
+                <FilterSelect
+                  icon={ChevronDown}
+                  label="Filter satuan"
+                  placeholder="Semua satuan"
+                  options={noteOptions}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
                 />
                 <FilterSelect
                   icon={SlidersHorizontal}
